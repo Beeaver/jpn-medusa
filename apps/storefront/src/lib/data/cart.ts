@@ -1,5 +1,6 @@
 "use server"
 
+import { channelHeaders, getChannel, CHANNELS } from "@lib/channels"
 import { localizedPath } from "@lib/util/localized-path"
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
@@ -60,7 +61,14 @@ export async function getOrSetCart(countryCode: string) {
     throw new Error(`Region not found for country code: ${countryCode}`)
   }
 
-  let cart = await retrieveCart(undefined, "id,region_id")
+  const channel = getChannel(countryCode)?.slug ?? CHANNELS[0].slug
+  let cart = await retrieveCart(undefined, "id,region_id,metadata")
+
+  // A cart belongs to the sales channel it was created in. Moving to another
+  // channel starts a new cart there.
+  if (cart && (cart.metadata?.channel ?? channel) !== channel) {
+    cart = null
+  }
 
   const headers = {
     ...(await getAuthHeaders()),
@@ -68,10 +76,15 @@ export async function getOrSetCart(countryCode: string) {
 
   if (!cart) {
     const locale = await getLocale()
+    // The channel's publishable key puts the cart in that sales channel.
     const cartResp = await sdk.store.cart.create(
-      { region_id: region.id, locale: locale || undefined },
+      {
+        region_id: region.id,
+        locale: locale || undefined,
+        metadata: { channel },
+      },
       {},
-      headers
+      { ...headers, ...channelHeaders(channel) }
     )
     cart = cartResp.cart
 
@@ -336,6 +349,7 @@ export async function submitPromotionForm(
 
 // TODO: Pass a POJO instead of a form entity here
 export async function setAddresses(currentState: unknown, formData: FormData) {
+  let channel: string | undefined
   try {
     if (!formData) {
       throw new Error("No form data found when setting addresses")
@@ -377,14 +391,13 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
         province: formData.get("billing_address.province"),
         phone: formData.get("billing_address.phone"),
       }
-    await updateCart(data)
+    const cart = await updateCart(data)
+    channel = cart?.metadata?.channel as string | undefined
   } catch (e: any) {
     return e.message
   }
 
-  redirect(
-    `/${formData.get("shipping_address.country_code")}/checkout?step=delivery`
-  )
+  redirect(localizedPath(channel, "/checkout?step=delivery"))
 }
 
 /**
@@ -403,6 +416,11 @@ export async function placeOrder(cartId?: string) {
     ...(await getAuthHeaders()),
   }
 
+  // Read the channel before completing; the order does not keep cart metadata.
+  const channel = (await retrieveCart(id, "id,metadata"))?.metadata?.channel as
+    | string
+    | undefined
+
   const cartRes = await sdk.store.cart
     .complete(id, {}, headers)
     .then(async (cartRes) => {
@@ -413,8 +431,7 @@ export async function placeOrder(cartId?: string) {
     .catch(medusaError)
 
   if (cartRes?.type === "order") {
-    const countryCode =
-      cartRes.order.shipping_address?.country_code?.toLowerCase()
+    const countryCode = channel
 
     const orderCacheTag = await getCacheTag("orders")
     revalidateTag(orderCacheTag)

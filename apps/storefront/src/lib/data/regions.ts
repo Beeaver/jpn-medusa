@@ -1,5 +1,6 @@
 "use server"
 
+import { resolveChannel } from "@lib/channels"
 import { sdk } from "@lib/config"
 import { HttpTypes } from "@medusajs/types"
 import { getCacheOptions } from "./cookies"
@@ -34,7 +35,13 @@ export const retrieveRegion = async (id: string) => {
 
 const regionMap = new Map<string, HttpTypes.StoreRegion>()
 
-export const getRegion = async (countryCode: string) => {
+/**
+ * Region for a channel slug (the URL segment). A channel sells in its
+ * configured country, and that country belongs to exactly one region.
+ */
+export const getRegion = async (channelSlug: string) => {
+  const countryCode = resolveChannel(channelSlug).country
+
   if (regionMap.has(countryCode)) {
     return regionMap.get(countryCode)
   }

@@ -38,14 +38,15 @@ describe("eSewa lib", () => {
       totalAmount: "2150",
       transactionUuid: "jpn-1-abc",
       cartId: "cart_123",
+      channel: "main",
       options,
     })
 
     expect(fields.success_url).toBe(
-      "https://beta.example.com/api/esewa/success/cart_123"
+      "https://beta.example.com/api/esewa/success/cart_123/main"
     )
     expect(fields.failure_url).toBe(
-      "https://beta.example.com/api/esewa/failure/cart_123"
+      "https://beta.example.com/api/esewa/failure/cart_123/main"
     )
     expect(fields.product_code).toBe("EPAYTEST")
     expect(verifySignature(fields, options.secretKey)).toBe(true)

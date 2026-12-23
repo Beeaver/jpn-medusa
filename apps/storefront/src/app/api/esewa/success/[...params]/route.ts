@@ -1,23 +1,29 @@
 import { placeOrder } from "@lib/data/cart"
 import { setCartId } from "@lib/data/cookies"
+import { localizedPath } from "@lib/util/localized-path"
 import { unstable_rethrow } from "next/navigation"
 import { NextRequest, NextResponse } from "next/server"
 
 /**
- * eSewa redirects here after a successful payment with ?data=<base64 JSON>.
- * The storefront does not trust that payload: completing the cart makes the
- * backend ask eSewa's status API before an order is created.
+ * eSewa redirects here after payment: /api/esewa/success/<cartId>/<channel>
+ * with ?data=<base64 JSON>. The storefront does not trust that payload:
+ * completing the cart makes the backend ask eSewa's status API before an
+ * order is created.
  */
 export async function GET(
   req: NextRequest,
-  { params }: { params: Promise<{ cartId: string }> }
+  { params }: { params: Promise<{ params: string[] }> }
 ) {
-  const { cartId } = await params
+  const [cartId, channel] = (await params).params
   const { origin, searchParams } = req.nextUrl
   const failed = (reason: string) =>
     NextResponse.redirect(
-      `${origin}/checkout?step=review&payment_error=${reason}`
+      `${origin}${localizedPath(channel, `/checkout?step=review&payment_error=${reason}`)}`
     )
+
+  if (!cartId) {
+    return NextResponse.redirect(`${origin}${localizedPath(channel, "/cart")}`)
+  }
 
   const data = searchParams.get("data")
   if (data) {
