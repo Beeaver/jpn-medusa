@@ -3,7 +3,7 @@
 import { useLocalizedPath } from "@lib/hooks/use-localized-path"
 import { HttpTypes } from "@medusajs/types"
 import ProductPreview from "@modules/products/components/product-preview"
-import ShowcaseView from "@xsite/ui-showcase5/showcaseView"
+import { Showcase5Client } from "@xsite/ui-showcase5/client"
 
 /** Horizontal product rail with paging, from the xsite Sports showcase. */
 export default function ProductRail({
@@ -20,7 +20,7 @@ export default function ProductRail({
   const toPath = useLocalizedPath()
 
   return (
-    <ShowcaseView
+    <Showcase5Client
       sectionId={id}
       title={title}
       itemCount={products.length}
@@ -31,6 +31,6 @@ export default function ProductRail({
       {products.map((product) => (
         <ProductPreview key={product.id} product={product} />
       ))}
-    </ShowcaseView>
+    </Showcase5Client>
   )
 }

@@ -2,14 +2,22 @@
 
 import { addToCart } from "@lib/data/cart"
 import { useLocalizedPath } from "@lib/hooks/use-localized-path"
-import { getDisplayPrice, isVariantInStock, toMedia } from "@lib/util/xsite"
+import { getSiteContent } from "@lib/site-content"
+import { getDisplayPrice, isVariantInStock, sortVariants, toMedia } from "@lib/util/xsite"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { Pdp1Client } from "@xsite/ui-pdp1"
-import type { Pdp1Extra } from "@xsite/ui-pdp1"
-import { X } from "lucide-react"
-import { useParams, useRouter } from "next/navigation"
+import { Breadcrumbs } from "@xsite/atom-breadcrumbs"
+import { CarouselGallery } from "@xsite/atom-catalog-gallery"
+import { QuantityStepper } from "@xsite/atom-quantity-stepper"
+import { StockBadge } from "@xsite/atom-stock-badge"
+import { VariantChips } from "@xsite/atom-variant-chips"
+import { Button } from "@xsite/common/client"
+import { MessageCircle, ShoppingBag, X } from "lucide-react"
+import { useParams, usePathname, useRouter } from "next/navigation"
 import { useMemo, useState } from "react"
+
+const MAX_QUANTITY = 99
+const LOW_STOCK = 6
 
 type ProductDetailProps = {
   product: HttpTypes.StoreProduct
@@ -19,12 +27,12 @@ type ProductDetailProps = {
 
 type Notice = { tone: "success" | "error"; text: string }
 
+const formatMoney = (currency: string, amount: number) =>
+  `${currency} ${amount.toLocaleString("en-US")}`
+
 /**
- * Product page, from the xsite Sports PDP.
- *
- * The package has a single size picker and one price, and does not report size
- * changes. So each Medusa variant becomes one entry in the picker, and when
- * variants differ in price the entry carries its own price.
+ * Product page, composed from the production @xsite atoms. The Sports product
+ * page package (pdp1) has no production release yet.
  */
 export default function ProductDetail({
   product,
@@ -32,64 +40,65 @@ export default function ProductDetail({
   initialVariantId,
 }: ProductDetailProps) {
   const router = useRouter()
-  const countryCode = useParams().countryCode as string
+  const pathname = usePathname()
+  const channel = useParams().countryCode as string
   const toPath = useLocalizedPath()
+
+  // Only variants with a price in this channel can be bought here.
+  const variants = useMemo(
+    () =>
+      sortVariants(product.variants ?? []).filter((v) =>
+        getDisplayPrice(product, v.id)
+      ),
+    [product]
+  )
+
+  const [variantId, setVariantId] = useState(
+    () =>
+      (
+        variants.find((v) => v.id === initialVariantId) ??
+        variants.find(isVariantInStock) ??
+        variants[0]
+      )?.id
+  )
+  const [quantity, setQuantity] = useState(1)
   const [isAdding, setIsAdding] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
 
-  const { choices, samePrice } = useMemo(() => {
-    const variants = (product.variants ?? []).filter((v) =>
-      getDisplayPrice(product, v.id)
-    )
-    const amounts = new Set(
-      variants.map((v) => getDisplayPrice(product, v.id)!.price)
-    )
-    const samePrice = amounts.size <= 1
-    const seen = new Set<string>()
+  const selected = variants.find((v) => v.id === variantId) ?? variants[0]
+  const price = getDisplayPrice(product, selected?.id)
 
-    const choices = variants.map((variant) => {
-      const { currency, price } = getDisplayPrice(product, variant.id)!
-      let label = variant.title || variant.sku || "Standard"
-      if (!samePrice) {
-        label = `${label} · ${currency} ${price.toLocaleString("en-US")}`
-      }
-      if (seen.has(label)) {
-        label = `${label} (${variant.sku || variant.id.slice(-4)})`
-      }
-      seen.add(label)
-      return { label, variant, inStock: isVariantInStock(variant) }
-    })
+  if (!selected || !price) {
+    return null
+  }
 
-    return { choices, samePrice }
-  }, [product])
-
-  const single = choices.length === 1 ? choices[0] : undefined
-  const initial = choices.find((c) => c.variant.id === initialVariantId)
-  const price = getDisplayPrice(product, samePrice ? initial?.variant.id : undefined)
-  const inStock = choices.some((c) => c.inStock)
+  const inStock = isVariantInStock(selected)
+  const tracksStock = selected.manage_inventory && !selected.allow_backorder
+  const stock = selected.inventory_quantity ?? 0
+  const maxQuantity = tracksStock
+    ? Math.max(1, Math.min(stock, MAX_QUANTITY))
+    : MAX_QUANTITY
   const category = product.categories?.[0]
+  const { whatsapp } = getSiteContent(channel)
 
-  // Only a tracked, single-variant product has one stock figure to show.
-  const stockLeft =
-    single?.variant.manage_inventory && !single.variant.allow_backorder
-      ? single.variant.inventory_quantity ?? undefined
-      : undefined
+  const selectVariant = (index: number) => {
+    const variant = variants[index]
+    setVariantId(variant.id)
+    setQuantity(1)
+    // Keeps the choice shareable, and loads that variant's own images.
+    router.replace(`${pathname}?v_id=${variant.id}`, { scroll: false })
+  }
 
-  const handleAddToBag = async ({
-    size,
-    quantity,
-  }: {
-    size: string
-    quantity: number
-  }) => {
-    const choice = single ?? choices.find((c) => c.label === size)
-    if (!choice) return
-
+  const handleAddToBag = async () => {
     setIsAdding(true)
     setNotice(null)
 
     try {
-      await addToCart({ variantId: choice.variant.id, quantity, countryCode })
+      await addToCart({
+        variantId: selected.id,
+        quantity,
+        countryCode: channel,
+      })
       setNotice({ tone: "success", text: "Added to your bag." })
       router.refresh()
     } catch {
@@ -102,87 +111,166 @@ export default function ProductDetail({
     }
   }
 
-  const breadcrumbs = [
-    { label: "Home", href: toPath("/") },
-    { label: "All products", href: toPath("/store") },
-    ...(category
-      ? [
-          {
-            label: category.name,
-            href: toPath(`/categories/${category.handle}`),
-          },
-        ]
-      : []),
-    { label: product.title },
-  ]
-
   const specs = [
     { label: "Material", value: product.material },
     { label: "Type", value: product.type?.value },
     { label: "Country of origin", value: product.origin_country },
     { label: "Weight", value: product.weight ? `${product.weight} g` : null },
-  ].filter((row): row is { label: string; value: string } => !!row.value)
-
-  const extra: Pdp1Extra = {
-    breadcrumbs,
-    eyebrow: product.collection?.title || category?.name,
-    badges: price?.discount
-      ? [{ label: price.discount, tone: "accent" }]
-      : undefined,
-    printOptions: [],
-    trustItems: [],
-    currency: price?.currency,
-    addToBagLabel: isAdding
-      ? "Adding…"
-      : !inStock
-      ? "Sold out"
-      : samePrice
-      ? undefined
-      : "Add to bag",
-    tabs:
-      product.description || specs.length
-        ? [
-            {
-              id: "details",
-              label: "Details",
-              copy: product.description ?? undefined,
-              rows: specs.length ? specs : undefined,
-            },
-          ]
-        : undefined,
-  }
+  ].filter((row) => !!row.value)
 
   return (
-    <div data-testid="product-container">
-      <Pdp1Client
-        slug={product.handle ?? ""}
-        name={product.title}
-        price={price?.price ?? 0}
-        compareAtPrice={price?.compareAt}
-        media={images.map((image) => toMedia(image.url, product.title))}
-        sizes={
-          single ? [] : choices.map(({ label }) => ({ label, value: label }))
-        }
-        unavailableSizes={choices
-          .filter((c) => !c.inStock)
-          .map(({ label }) => ({ label, value: label }))}
-        defaultSize={initial?.inStock ? initial.label : undefined}
-        inventoryQuantity={stockLeft}
-        stockStatus={inStock ? "in_stock" : "out_of_stock"}
-        extra={extra}
-        // No wishlist or zoom yet, so drop the package's inert buttons.
-        galleryActions={<></>}
-        wishlistAction={<></>}
-        onAddToBag={isAdding ? undefined : handleAddToBag}
-        // The package always prints a "Printing (optional)" block. Hide it
-        // while there are no printing options to choose from.
-        className="[&_div:has(>.grid:empty)]:hidden"
+    <div
+      className="mx-auto w-full max-w-screen-2xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10"
+      data-testid="product-container"
+    >
+      <Breadcrumbs
+        className="mb-5"
+        items={[
+          { label: "Home", href: toPath("/") },
+          category
+            ? {
+                label: category.name,
+                href: toPath(`/categories/${category.handle}`),
+              }
+            : { label: "All products", href: toPath("/store") },
+          { label: product.title },
+        ]}
       />
+
+      <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
+        <div className="min-w-0 [&_.rounded-xl]:rounded-none [&_.rounded-md]:rounded-none">
+          <CarouselGallery
+            key={images.map((image) => image.id).join()}
+            name={product.title}
+            gallery={images.map((image) => toMedia(image.url, product.title))}
+            discountLabel={price.discount}
+          />
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-5">
+          <div className="flex flex-col gap-2">
+            {product.collection && (
+              <LocalizedClientLink
+                href={`/collections/${product.collection.handle}`}
+                className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground hover:text-foreground"
+              >
+                {product.collection.title}
+              </LocalizedClientLink>
+            )}
+            <h1
+              className="text-3xl font-semibold tracking-tight"
+              data-testid="product-title"
+            >
+              {product.title}
+            </h1>
+          </div>
+
+          <p
+            className="flex flex-wrap items-baseline gap-3 border-b border-border pb-5 tabular-nums"
+            data-testid="product-price"
+          >
+            <span className="text-2xl font-semibold text-primary">
+              {formatMoney(price.currency, price.price)}
+            </span>
+            {price.compareAt && (
+              <span className="text-sm text-muted-foreground line-through">
+                <span className="sr-only">Original price: </span>
+                {formatMoney(price.currency, price.compareAt)}
+              </span>
+            )}
+          </p>
+
+          {variants.length > 1 && (
+            <VariantChips
+              axis={
+                product.options?.length === 1
+                  ? product.options[0].title
+                  : "Options"
+              }
+              variants={variants.map((variant) => ({
+                sku: variant.id,
+                short: variant.title || variant.sku || "",
+                inStock: isVariantInStock(variant),
+              }))}
+              selected={variants.indexOf(selected)}
+              onSelect={selectVariant}
+              className="[&>div]:flex-wrap [&_button]:min-h-10 [&_button]:min-w-11 [&_button]:rounded-none"
+            />
+          )}
+
+          {(tracksStock || !inStock) && (
+            <StockBadge stock={inStock ? stock : 0} lowThreshold={LOW_STOCK} />
+          )}
+
+          <div className="flex gap-2.5">
+            <QuantityStepper
+              value={quantity}
+              onChange={setQuantity}
+              max={maxQuantity}
+              className="h-11 shrink-0 rounded-none [&>button]:h-11 [&>button]:w-10"
+            />
+            <Button
+              type="button"
+              size="lg"
+              className="h-11 min-w-0 flex-1 rounded-none"
+              disabled={!inStock || isAdding}
+              onClick={handleAddToBag}
+              data-testid="add-product-button"
+            >
+              <ShoppingBag className="size-4" />
+              {!inStock ? "Sold out" : isAdding ? "Adding…" : "Add to bag"}
+            </Button>
+          </div>
+
+          {whatsapp && (
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="h-11 rounded-none"
+            >
+              <a
+                href={`${whatsapp}?text=${encodeURIComponent(
+                  `Hi! I'm interested in ${product.title}.`
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle className="size-4" />
+                Ask on WhatsApp
+              </a>
+            </Button>
+          )}
+
+          {product.description && (
+            <p
+              className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground"
+              data-testid="product-description"
+            >
+              {product.description}
+            </p>
+          )}
+
+          {specs.length > 0 && (
+            <dl className="divide-y divide-border border border-border text-sm">
+              {specs.map(({ label, value }) => (
+                <div
+                  key={label}
+                  className="flex justify-between gap-4 px-4 py-3"
+                >
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="text-right">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+      </div>
 
       {notice && (
         <div
           role={notice.tone === "error" ? "alert" : "status"}
-          className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center gap-4 border border-border bg-foreground px-4 py-3 text-sm text-background shadow-lg"
+          className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center gap-4 bg-foreground px-4 py-3 text-sm text-background shadow-lg"
         >
           <span className="flex-1">{notice.text}</span>
           {notice.tone === "success" && (

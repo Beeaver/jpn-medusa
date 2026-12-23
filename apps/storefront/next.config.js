@@ -26,6 +26,15 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  webpack: (config) => {
+    // showcase5's ES modules import its CommonJS files by name ("./x.js"), which
+    // pulls every lucide icon into the bundle. Prefer the .mjs next to each one.
+    config.module.rules.push({
+      test: /@xsite[\\/]ui-showcase5[\\/]dist[\\/].*\.mjs$/,
+      resolve: { extensionAlias: { ".js": [".mjs", ".js"] } },
+    })
+    return config
+  },
   images: {
     unoptimized: true,
     remotePatterns: [

@@ -52,9 +52,7 @@ export function isVariantInStock(variant: HttpTypes.StoreProductVariant) {
 }
 
 export function isSoldOut(product: HttpTypes.StoreProduct) {
-  return (
-    !!product.variants?.length && !product.variants.some(isVariantInStock)
-  )
+  return !!product.variants?.length && !product.variants.some(isVariantInStock)
 }
 
 /** Price fields for a product, in the currency Medusa priced it in. */
@@ -80,4 +78,32 @@ export function getDisplayPrice(
     compareAt: onSale ? price.original_price_number : undefined,
     discount: onSale ? `-${price.percentage_diff}%` : undefined,
   }
+}
+
+const SIZE_ORDER = [
+  "XXS",
+  "XS",
+  "S",
+  "M",
+  "L",
+  "XL",
+  "XXL",
+  "2XL",
+  "3XL",
+  "4XL",
+]
+
+/** Orders variants by their Medusa rank, then as sizes (S, M, L or 40, 41, 42). */
+export function sortVariants(variants: HttpTypes.StoreProductVariant[]) {
+  const sizeIndex = (title?: string | null) => {
+    const index = SIZE_ORDER.indexOf((title ?? "").trim().toUpperCase())
+    return index === -1 ? SIZE_ORDER.length : index
+  }
+
+  return [...variants].sort(
+    (a, b) =>
+      (a.variant_rank ?? 0) - (b.variant_rank ?? 0) ||
+      sizeIndex(a.title) - sizeIndex(b.title) ||
+      (a.title ?? "").localeCompare(b.title ?? "", "en", { numeric: true })
+  )
 }

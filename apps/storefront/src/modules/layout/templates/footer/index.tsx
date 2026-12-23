@@ -1,10 +1,12 @@
 import { listCategories } from "@lib/data/categories";
 import { listCollections } from "@lib/data/collections";
+import { getSiteContent } from "@lib/site-content";
 import { Text, clx } from "@modules/common/components/ui";
 
 import LocalizedClientLink from "@modules/common/components/localized-client-link";
 
-export default async function Footer() {
+export default async function Footer({ channel }: { channel: string }) {
+  const { phone, whatsapp, locations, socials } = getSiteContent(channel);
   const { collections } = await listCollections({
     fields: "*products",
   });
@@ -21,6 +23,44 @@ export default async function Footer() {
             >
               Jersey Pasal Nepal
             </LocalizedClientLink>
+            <div className="mt-4 flex flex-col gap-1 text-sm text-muted-foreground">
+              {locations.map((location) => (
+                <span key={location}>{location}</span>
+              ))}
+              {phone && (
+                <a
+                  href={`tel:${phone.replace(/\s/g, "")}`}
+                  className="hover:text-foreground"
+                >
+                  {phone}
+                </a>
+              )}
+              {whatsapp && (
+                <a
+                  href={whatsapp}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-foreground"
+                >
+                  WhatsApp
+                </a>
+              )}
+            </div>
+            {socials.length > 0 && (
+              <div className="mt-4 flex gap-4 text-sm text-muted-foreground">
+                {socials.map((social) => (
+                  <a
+                    key={social.url}
+                    href={social.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-foreground"
+                  >
+                    {social.label}
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
           <div className="text-small-regular gap-10 md:gap-x-16 grid grid-cols-2 sm:grid-cols-3">
             {productCategories && productCategories?.length > 0 && (
