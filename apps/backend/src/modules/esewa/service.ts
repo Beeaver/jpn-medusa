@@ -40,9 +40,9 @@ type InjectedDependencies = {
 /**
  * eSewa ePay v2 payment provider.
  *
- * Flow: the storefront starts a session (optionally passing { cart_id }),
+ * Flow: the storefront starts a session (passing { cart_id, channel }),
  * posts the signed form in session.data.form_fields to session.data.form_url,
- * eSewa redirects back to /api/esewa/success/:cartId, and the storefront
+ * eSewa redirects back to /api/esewa/success/:cartId/:channel, and the storefront
  * completes the cart. Completing the cart calls authorizePayment, which asks
  * eSewa's status API whether the transaction is COMPLETE before the order is
  * created, so a forged redirect cannot create a paid order.
@@ -74,6 +74,10 @@ class EsewaProviderService extends AbstractPaymentProvider<EsewaOptions> {
     const transactionUuid = newTransactionUuid()
     const cartId =
       typeof previous.cart_id === "string" ? previous.cart_id : undefined
+    const channel =
+      typeof previous.channel === "string" && /^[a-z0-9-]+$/.test(previous.channel)
+        ? previous.channel
+        : undefined
 
     return {
       ...previous,
@@ -86,6 +90,7 @@ class EsewaProviderService extends AbstractPaymentProvider<EsewaOptions> {
         totalAmount,
         transactionUuid,
         cartId,
+        channel,
         options: this.options_,
       }),
     }

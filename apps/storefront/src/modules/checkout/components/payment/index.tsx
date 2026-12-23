@@ -16,7 +16,12 @@ import {
   clx,
 } from "@modules/common/components/ui"
 import { HttpTypes } from "@medusajs/types"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import {
+  useParams,
+  usePathname,
+  useRouter,
+  useSearchParams,
+} from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
 
 const Payment = ({
@@ -38,6 +43,8 @@ const Payment = ({
   )
 
   const searchParams = useSearchParams()
+  // The [countryCode] route segment holds the storefront channel slug.
+  const params = useParams<{ countryCode: string }>()
   const router = useRouter()
   const pathname = usePathname()
 
@@ -90,7 +97,7 @@ const Payment = ({
           provider_id: selectedPaymentMethod,
           // eSewa needs the cart id to build its return URLs.
           ...(isEsewa(selectedPaymentMethod)
-            ? { data: { cart_id: cart.id } }
+            ? { data: { cart_id: cart.id, channel: params.countryCode } }
             : {}),
         })
       }

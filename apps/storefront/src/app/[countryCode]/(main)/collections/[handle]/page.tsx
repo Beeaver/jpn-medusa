@@ -1,3 +1,4 @@
+import { CHANNELS } from "@lib/channels"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
@@ -31,13 +32,8 @@ export async function generateStaticParams() {
       return []
     }
 
-    const countryCodes = await listRegions().then(
-      (regions: StoreRegion[]) =>
-        regions
-          ?.map((r) => r.countries?.map((c) => c.iso_2))
-          .flat()
-          .filter(Boolean) as string[]
-    )
+    // One static copy per storefront channel (the URL segment).
+    const countryCodes = CHANNELS.map((c) => c.slug)
 
     const collectionHandles = collections.map(
       (collection: StoreCollection) => collection.handle

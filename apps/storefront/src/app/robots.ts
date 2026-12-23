@@ -1,3 +1,4 @@
+import { CHANNELS } from "@lib/channels"
 import { getBaseURL } from "@lib/util/env"
 import type { MetadataRoute } from "next"
 
@@ -10,7 +11,9 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/checkout", "/account", "/cart"],
+      disallow: CHANNELS.flatMap(({ slug }) =>
+        ["checkout", "account", "cart"].map((page) => `/${slug}/${page}`)
+      ),
     },
     host: getBaseURL(),
   }

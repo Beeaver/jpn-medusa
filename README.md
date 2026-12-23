@@ -19,15 +19,53 @@ Both apps started from `templates/template-ecommerce-1` in Beeaver/ui-builder.
   `apps/backend/src/migration-scripts/initial-data-seed.ts`.
 - **Payments**: cash on delivery or pay at store (Medusa's manual provider), and
   eSewa ePay v2 (`apps/backend/src/modules/esewa`).
-- **URLs**: no country prefix (`/products/<handle>`). Old Saleor URLs under
-  `/main/...` get a 301 to the same path without `/main`.
+- **Channels**: Saleor channels are mirrored as Medusa sales channels. See "Channels" below.
+- **URLs**: the same as on the Saleor storefront. The channel slug comes first
+  (`/main/products/<handle>`), so links that already exist keep working. A path
+  with no channel, such as `/products/x`, redirects into the default channel.
 - **Beta**: `STOREFRONT_NOINDEX=true` sets noindex and a robots.txt that disallows everything.
+
+## Channels
+
+A Saleor channel holds a currency, its countries, which products are listed,
+prices and warehouses. Medusa splits that across several records:
+
+| Saleor | Medusa |
+| --- | --- |
+| Channel | Sales channel, with its own publishable key |
+| Channel currency and countries | Region (one per currency and country set) |
+| Channel warehouses | Stock locations linked to the sales channel |
+| Product channel listing | Product linked to the sales channel |
+| Variant channel price | Variant price in the region's currency |
+
+The channels are defined in `apps/backend/src/lib/channels/config.ts`, and
+`main` is the default. Each channel's `handle` is its Saleor slug. The first
+`db:migrate` creates everything in that file.
+
+To add a channel later:
+
+1. Add it to `config.ts`.
+2. Deploy.
+3. Run `npx medusa exec ./src/scripts/sync-channels.js` in the backend
+   container. It only creates what is missing.
+4. Give the channel's key a fixed value with `MEDUSA_PUBLISHABLE_KEY_<HANDLE>`.
+5. Add the channel to `STOREFRONT_CHANNELS`.
+
+Medusa allows each country in only one region. Two channels that both sell in
+Nepal in NPR therefore share the Nepal region. If they need different prices
+in the same currency, that takes price lists or a custom pricing rule, to be
+decided when those channels are known.
+
+The storefront picks the channel from the first URL segment. It sends that
+channel's publishable key when it lists products and creates carts, so each
+channel shows only its own products and its carts land in the right sales
+channel.
 
 ## eSewa
 
 1. At checkout the backend signs the ePay v2 form (HMAC-SHA256).
 2. The browser posts that form to eSewa.
-3. eSewa sends the customer back to `/api/esewa/success/<cartId>` on the storefront.
+3. eSewa sends the customer back to `/api/esewa/success/<cartId>/<channel>` on the storefront.
 4. Completing the cart calls eSewa's status API, and the order is created only
    when eSewa reports `COMPLETE`.
 
@@ -41,7 +79,11 @@ For live payments, set `ESEWA_ENVIRONMENT=live`, `ESEWA_PRODUCT_CODE` and
 
 ## Deploy on Dokploy (beta)
 
-1. Create a Compose project from this repository, with `docker-compose.yml` as the compose file.
+The target is Dokploy at host.beeaver.co: project `07G7J8PFqKP6oUkNBFbw7`,
+environment `SArwZyXCVe9SolUzJ2Ssx`.
+
+1. In that environment, create a Compose service from this repository
+   (branch `main`), with `docker-compose.yml` as the compose file.
 2. Paste `.env.example` into its Environment tab and fill in every value.
    Generate the secrets with `openssl rand -hex 32`.
 3. Add two domains in Dokploy:
@@ -75,10 +117,13 @@ MEDUSA_BACKEND_URL=http://localhost:9000
 NEXT_PUBLIC_MEDUSA_BACKEND_URL=http://localhost:9000
 NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=<MEDUSA_PUBLISHABLE_KEY>
 NEXT_PUBLIC_BASE_URL=http://localhost:8000
-NEXT_PUBLIC_DEFAULT_REGION=np
+# Optional, for more than one channel:
+# NEXT_PUBLIC_CHANNELS=[{"slug":"main","country":"np","publishableKey":"pk_...","default":true}]
 ```
 
-Run the eSewa unit tests with `cd apps/backend && pnpm test:unit`.
+The store is then at http://localhost:8000/main.
+
+Run the unit tests (eSewa and channel config) with `cd apps/backend && pnpm test:unit`.
 
 ## Not done yet
 

@@ -1,5 +1,6 @@
 "use server"
 
+import { channelHeaders } from "@lib/channels"
 import { sdk } from "@lib/config"
 import { OptionValueIds } from "@lib/util/product-option-filters"
 import { sortProducts } from "@lib/util/sort-products"
@@ -52,8 +53,10 @@ export const listProducts = async ({
     }
   }
 
+  // The channel's publishable key limits results to products listed in it.
   const headers = {
     ...(await getAuthHeaders()),
+    ...(countryCode ? channelHeaders(countryCode) : {}),
   }
 
   const next = {

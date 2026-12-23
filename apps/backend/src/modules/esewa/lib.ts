@@ -139,11 +139,16 @@ export function buildFormFields(input: {
   totalAmount: string
   transactionUuid: string
   cartId?: string
+  /** Storefront channel slug, so the customer returns to the same channel. */
+  channel?: string
   options: ResolvedEsewaOptions
 }): EsewaFormFields {
-  const { totalAmount, transactionUuid, cartId, options } = input
+  const { totalAmount, transactionUuid, cartId, channel, options } = input
   const returnBase = `${options.storefrontUrl}/api/esewa`
-  const cartSegment = cartId ? `/${encodeURIComponent(cartId)}` : ""
+  const cartSegment = [cartId, cartId ? channel : undefined]
+    .filter((part): part is string => Boolean(part))
+    .map((part) => `/${encodeURIComponent(part)}`)
+    .join("")
 
   const fields: EsewaFormFields = {
     amount: totalAmount,
