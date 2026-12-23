@@ -1,0 +1,83 @@
+import { HttpTypes } from "@medusajs/types"
+import { getProductPrice } from "./get-product-price"
+
+/**
+ * Adapters from Medusa data to the props of the @xsite packages, which are
+ * shaped after a CMS media record.
+ */
+export function toMedia(url: string, alt = "") {
+  const format = {
+    name: alt,
+    hash: "",
+    ext: "",
+    mime: "",
+    width: 0,
+    height: 0,
+    size: 0,
+    path: "",
+    url,
+  }
+
+  return {
+    id: 0,
+    name: alt,
+    alternativeText: alt,
+    caption: "",
+    width: 0,
+    height: 0,
+    formats: {
+      thumbnail: format,
+      small: format,
+      medium: format,
+      large: format,
+    },
+    hash: "",
+    ext: "",
+    mime: "",
+    size: 0,
+    url,
+    previewUrl: "",
+    provider: "medusa",
+    createdAt: new Date(0),
+    updatedAt: new Date(0),
+  }
+}
+
+export function isVariantInStock(variant: HttpTypes.StoreProductVariant) {
+  return (
+    !variant.manage_inventory ||
+    !!variant.allow_backorder ||
+    (variant.inventory_quantity ?? 0) > 0
+  )
+}
+
+export function isSoldOut(product: HttpTypes.StoreProduct) {
+  return (
+    !!product.variants?.length && !product.variants.some(isVariantInStock)
+  )
+}
+
+/** Price fields for a product, in the currency Medusa priced it in. */
+export function getDisplayPrice(
+  product: HttpTypes.StoreProduct,
+  variantId?: string
+) {
+  const { cheapestPrice, variantPrice } = getProductPrice({
+    product,
+    variantId,
+  })
+  const price = variantId ? variantPrice : cheapestPrice
+
+  if (!price) {
+    return null
+  }
+
+  const onSale = price.original_price_number > price.calculated_price_number
+
+  return {
+    currency: (price.currency_code ?? "").toUpperCase(),
+    price: price.calculated_price_number,
+    compareAt: onSale ? price.original_price_number : undefined,
+    discount: onSale ? `-${price.percentage_diff}%` : undefined,
+  }
+}

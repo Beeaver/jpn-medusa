@@ -1,50 +1,44 @@
-import { Text } from "@modules/common/components/ui"
-import { getProductPrice } from "@lib/util/get-product-price"
-import { HttpTypes } from "@medusajs/types"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import Thumbnail from "../thumbnail"
-import PreviewPrice from "./price"
+"use client"
 
-export default async function ProductPreview({
+import { useLocalizedPath } from "@lib/hooks/use-localized-path"
+import { getDisplayPrice, isSoldOut, toMedia } from "@lib/util/xsite"
+import { HttpTypes } from "@medusajs/types"
+import { Tile4 } from "@xsite/ui-tile4"
+
+/** Product card: maps a Medusa product onto the xsite Sports tile. */
+export default function ProductPreview({
   product,
-  isFeatured,
-  region: _region,
 }: {
   product: HttpTypes.StoreProduct
-  isFeatured?: boolean
-  region: HttpTypes.StoreRegion
 }) {
-  // const pricedProduct = await listProducts({
-  //   regionId: region.id,
-  //   queryParams: { id: [product.id!] },
-  // }).then(({ response }) => response.products[0])
-
-  // if (!pricedProduct) {
-  //   return null
-  // }
-
-  const { cheapestPrice } = getProductPrice({
-    product,
-  })
+  const toPath = useLocalizedPath()
+  const path = toPath(`/products/${product.handle}`)
+  const image = product.thumbnail || product.images?.[0]?.url
+  const price = getDisplayPrice(product)
+  const soldOut = isSoldOut(product)
 
   return (
-    <LocalizedClientLink href={`/products/${product.handle}`} className="group">
-      <div data-testid="product-wrapper">
-        <Thumbnail
-          thumbnail={product.thumbnail}
-          images={product.images}
-          size="full"
-          isFeatured={isFeatured}
-        />
-        <div className="flex txt-compact-medium mt-4 justify-between">
-          <Text className="text-ui-fg-subtle" data-testid="product-title">
-            {product.title}
-          </Text>
-          <div className="flex items-center gap-x-2">
-            {cheapestPrice && <PreviewPrice price={cheapestPrice} />}
-          </div>
-        </div>
-      </div>
-    </LocalizedClientLink>
+    <div className="h-full [&>article]:h-full" data-testid="product-wrapper">
+      <Tile4
+        title={product.title}
+        image={image ? toMedia(image, product.title) : null}
+        buttons={[
+          { label: product.title, path },
+          {
+            label: (product.variants?.length ?? 0) > 1 ? "Choose size" : "View",
+            path,
+          },
+        ]}
+        extra={{
+          currency: price?.currency,
+          price: price?.price,
+          compareAt: price?.compareAt,
+          badge: soldOut ? "Sold out" : price?.discount,
+          soldOut,
+        }}
+        // The tile renders an inert heart by default. There is no wishlist yet.
+        wishlistAction={<></>}
+      />
+    </div>
   )
 }

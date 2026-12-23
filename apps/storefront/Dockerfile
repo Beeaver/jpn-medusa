@@ -3,7 +3,11 @@ FROM node:22-alpine AS build
 RUN corepack enable
 WORKDIR /app
 COPY package.json pnpm-lock.yaml .npmrc ./
-RUN pnpm install --frozen-lockfile
+# The @xsite packages come from a private registry. The read token is mounted as
+# a build secret, so it is not stored in any image layer.
+RUN --mount=type=secret,id=xsite_npm_token \
+    XSITE_NPM_TOKEN="$(cat /run/secrets/xsite_npm_token)" \
+    pnpm install --frozen-lockfile
 COPY . .
 
 # NEXT_PUBLIC_* values are baked into the client bundle at build time.

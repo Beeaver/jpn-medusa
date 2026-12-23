@@ -23,6 +23,18 @@ Both apps started from `templates/template-ecommerce-1` in Beeaver/ui-builder.
   `/main/...` get a 301 to the same path without `/main`.
 - **Beta**: `STOREFRONT_NOINDEX=true` sets noindex and a robots.txt that disallows everything.
 
+## Design
+
+The storefront uses the published xsite Sports packages (header, hero, showcase,
+tile, product page, filter and sort) from `verdaccio.xsite.live`. Update them with
+`pnpm update --latest "@xsite/*"` in `apps/storefront`; do not copy their source here.
+
+- `src/lib/util/xsite.ts` maps Medusa products and prices to the package props.
+- Colours and fonts are the CSS variables in `src/styles/globals.css`.
+- Hrefs given to the packages go through `useLocalizedPath()`, and prices use the
+  currency Medusa returns, so nothing is tied to one region.
+- Installing needs `XSITE_NPM_TOKEN` in the shell. Docker gets it as a build secret.
+
 ## eSewa
 
 1. At checkout the backend signs the ePay v2 form (HMAC-SHA256).
@@ -65,6 +77,7 @@ You need Postgres 16, Redis 7 and Node 22.22 or later.
 cd apps/backend && cp ../../.env.example .env   # then edit DATABASE_URL, REDIS_URL, etc.
 pnpm install && npx medusa db:migrate && pnpm dev          # http://localhost:9000
 
+export XSITE_NPM_TOKEN=<read token>
 cd apps/storefront && pnpm install && pnpm dev             # http://localhost:8000
 ```
 
@@ -83,6 +96,3 @@ Run the eSewa unit tests with `cd apps/backend && pnpm test:unit`.
 ## Not done yet
 
 - Import of products, customers and orders from Saleor (phase 2).
-- Design from the xsite-ui-builder Ecommerce/Sports packages. This needs read
-  access to the private registry at verdaccio.xsite.live, passed as a build
-  secret and never committed.

@@ -1,6 +1,35 @@
-@import "tailwindcss/base";
-@import "tailwindcss/components";
-@import "tailwindcss/utilities";
+/* Tailwind 4 plus the token names used by every @xsite package. */
+@import "@xsite/common/styles";
+@import "@medusajs/ui-preset/theme.css";
+
+@config "../../tailwind.config.js";
+
+/* Classes used inside the installed packages. */
+@source "../../node_modules/@xsite/common/dist";
+@source "../../node_modules/@xsite/atom-filter-checkbox/dist";
+@source "../../node_modules/@xsite/atom-sort-select/dist";
+@source "../../node_modules/@xsite/ui-header14/dist";
+@source "../../node_modules/@xsite/ui-hero24/dist";
+@source "../../node_modules/@xsite/ui-pdp1/dist";
+@source "../../node_modules/@xsite/ui-showcase5/dist";
+@source "../../node_modules/@xsite/ui-tile4/dist";
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 @layer utilities {
   /* Chrome, Safari and Opera */
@@ -19,7 +48,7 @@
 
   input:focus ~ label,
   input:not(:placeholder-shown) ~ label {
-    @apply -translate-y-2 text-xsmall-regular;
+    @apply -translate-y-2 text-[10px] leading-4 font-normal;
   }
 
   input:focus ~ label {

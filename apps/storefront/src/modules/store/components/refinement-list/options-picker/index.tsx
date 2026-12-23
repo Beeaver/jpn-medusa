@@ -6,6 +6,7 @@ import { useEffect, useState } from "react"
 import { ChevronDownMini } from "@medusajs/icons"
 import { sdk } from "@lib/config"
 import { HttpTypes } from "@medusajs/types"
+import { FilterCheckbox } from "@xsite/atom-filter-checkbox"
 import clsx from "clsx"
 
 type OptionsPickerProps = {
@@ -56,16 +57,11 @@ const OptionsPicker = ({
 
   return (
     <div className="flex flex-col gap-y-4">
-      <div className="flex items-center justify-between px-1">
-        <span className="txt-compact-small-plus text-ui-fg-subtle">
-          Options
-        </span>
-      </div>
       <Accordion.Root
         type="multiple"
         value={openItems}
         onValueChange={(values) => setOpenItems(values as string[])}
-        className="flex flex-col gap-y-3 pr-6"
+        className="flex flex-col border-t border-border"
       >
         {options.map((option) => {
           const values =
@@ -101,21 +97,21 @@ const OptionsPicker = ({
             <Accordion.Item
               key={option.id}
               value={option.id}
-              className="overflow-hidden"
+              className="overflow-hidden border-b border-border"
             >
               <Accordion.Header>
                 <Accordion.Trigger className="flex w-full items-center justify-between py-3 text-left">
                   <div className="flex items-center gap-2">
-                    <span className="txt-compact-small-plus text-ui-fg-base">
+                    <span className="text-sm font-semibold text-foreground">
                       {option.title || "Option"}
                     </span>
-                    <span className="txt-compact-small-plus text-ui-fg-muted">
+                    <span className="text-xs text-muted-foreground">
                       ({selectedCount})
                     </span>
                   </div>
                   <span
                     className={clsx(
-                      "flex h-7 w-7 items-center justify-center text-ui-fg-muted transition-transform duration-150",
+                      "flex h-7 w-7 items-center justify-center text-muted-foreground transition-transform duration-150",
                       {
                         "rotate-180": isOpen,
                       }
@@ -126,29 +122,15 @@ const OptionsPicker = ({
                 </Accordion.Trigger>
               </Accordion.Header>
               <Accordion.Content className="pb-4 pt-1">
-                <div className="flex flex-wrap gap-2">
-                  {values.map((value) => {
-                    const isSelected = selectedValueIds.includes(value.id)
-
-                    return (
-                      <button
-                        key={value.id}
-                        onClick={() => toggleValue(value.id)}
-                        className={clsx(
-                          "border-ui-border-base border text-small-regular h-10 rounded-rounded px-3 flex items-center transition-colors duration-150",
-                          {
-                            "border-ui-border-interactive text-ui-fg-base":
-                              isSelected,
-                            "text-ui-fg-muted hover:text-ui-fg-base":
-                              !isSelected,
-                          }
-                        )}
-                        aria-pressed={isSelected}
-                      >
-                        {value.label}
-                      </button>
-                    )
-                  })}
+                <div className="flex flex-col gap-2.5">
+                  {values.map((value) => (
+                    <FilterCheckbox
+                      key={value.id}
+                      label={value.label}
+                      checked={selectedValueIds.includes(value.id)}
+                      onChange={() => toggleValue(value.id)}
+                    />
+                  ))}
                 </div>
               </Accordion.Content>
             </Accordion.Item>

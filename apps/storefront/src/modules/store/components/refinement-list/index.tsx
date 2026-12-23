@@ -64,7 +64,7 @@ const RefinementList = ({
     })
 
   return (
-    <div className="flex flex-col gap-12 py-4 mb-8 small:px-0 pl-6 small:min-w-[250px] small:ml-[1.675rem]">
+    <div className="mb-6 flex flex-col gap-6 small:mb-0 small:mr-8 small:w-56 small:shrink-0">
       <SortProducts
         sortBy={sortBy}
         setQueryParams={setQueryParams}

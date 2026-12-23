@@ -12,11 +12,13 @@ const StoreTemplate = ({
   page,
   countryCode,
   optionValueIds,
+  query,
 }: {
   sortBy?: SortOptions
   page?: string
   countryCode: string
   optionValueIds?: OptionValueIds
+  query?: string
 }) => {
   const pageNumber = page ? parseInt(page) : 1
   const sort = sortBy || "created_at"
@@ -28,15 +30,19 @@ const StoreTemplate = ({
     >
       <RefinementList sortBy={sort} />
       <div className="w-full">
-        <div className="mb-8 text-2xl-semi">
-          <h1 data-testid="store-page-title">All products</h1>
-        </div>
+        <h1
+          className="mb-6 text-2xl font-semibold tracking-tight text-foreground"
+          data-testid="store-page-title"
+        >
+          {query ? `Results for “${query}”` : "All products"}
+        </h1>
         <Suspense fallback={<SkeletonProductGrid />}>
           <PaginatedProducts
             sortBy={sort}
             page={pageNumber}
             countryCode={countryCode}
             optionValueIds={optionValueIds}
+            query={query}
           />
         </Suspense>
       </div>

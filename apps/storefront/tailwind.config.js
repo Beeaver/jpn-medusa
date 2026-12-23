@@ -1,14 +1,6 @@
-const path = require("path")
-
+// Storefront-only extensions. Tailwind itself, the theme tokens and the package
+// sources are set up in src/styles/globals.css.
 module.exports = {
-  darkMode: "class",
-  presets: [require("@medusajs/ui-preset")],
-  content: [
-    "./src/app/**/*.{js,ts,jsx,tsx}",
-    "./src/pages/**/*.{js,ts,jsx,tsx}",
-    "./src/components/**/*.{js,ts,jsx,tsx}",
-    "./src/modules/**/*.{js,ts,jsx,tsx}",
-  ],
   theme: {
     extend: {
       transitionProperty: {
@@ -45,29 +37,18 @@ module.exports = {
       maxWidth: {
         "8xl": "100rem",
       },
+      // In rem, like Tailwind's own breakpoints, so the two sets sort correctly.
       screens: {
-        "2xsmall": "320px",
-        xsmall: "512px",
-        small: "1024px",
-        medium: "1280px",
-        large: "1440px",
-        xlarge: "1680px",
-        "2xlarge": "1920px",
+        "2xsmall": "20rem",
+        xsmall: "32rem",
+        small: "64rem",
+        medium: "80rem",
+        large: "90rem",
+        xlarge: "105rem",
+        "2xlarge": "120rem",
       },
       fontSize: {
         "3xl": "2rem",
-      },
-      fontFamily: {
-        sans: [
-          "Inter",
-          "-apple-system",
-          "BlinkMacSystemFont",
-          "Segoe UI",
-          "Roboto",
-          "Helvetica Neue",
-          "Ubuntu",
-          "sans-serif",
-        ],
       },
       keyframes: {
         ring: {
