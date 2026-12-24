@@ -1,4 +1,6 @@
+import { getChannel } from "@lib/channels"
 import { HttpTypes } from "@medusajs/types"
+import type { Pdp1Variant } from "@xsite/ui-pdp1"
 import { getProductPrice } from "./get-product-price"
 
 /**
@@ -106,4 +108,39 @@ export function sortVariants(variants: HttpTypes.StoreProductVariant[]) {
       sizeIndex(a.title) - sizeIndex(b.title) ||
       (a.title ?? "").localeCompare(b.title ?? "", "en", { numeric: true })
   )
+}
+
+/** Most of one item a customer can order online. */
+export const MAX_QUANTITY = 99
+
+/** Units left to sell, or undefined when Medusa does not limit the variant. */
+export function getTrackedStock(variant: HttpTypes.StoreProductVariant) {
+  return variant.manage_inventory && !variant.allow_backorder
+    ? Math.max(0, variant.inventory_quantity ?? 0)
+    : undefined
+}
+
+/** The variants on sale in this channel, in the shape of the xsite product page. */
+export function toPdpVariants(product: HttpTypes.StoreProduct): Pdp1Variant[] {
+  return sortVariants(product.variants ?? []).flatMap((variant) => {
+    const price = getDisplayPrice(product, variant.id)
+
+    return price
+      ? {
+          id: variant.id,
+          size: variant.title || variant.sku || "",
+          price: price.price,
+          compareAtPrice: price.compareAt,
+          sku: variant.sku ?? undefined,
+          inventoryQuantity: getTrackedStock(variant),
+          maxQuantity: MAX_QUANTITY,
+        }
+      : []
+  })
+}
+
+/** Number format for a channel, such as en-NP. */
+export function getChannelLocale(channel: string | string[] | undefined) {
+  const country = getChannel(channel)?.country
+  return country ? `en-${country.toUpperCase()}` : undefined
 }

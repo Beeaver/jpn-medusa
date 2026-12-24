@@ -6,15 +6,11 @@
 
 /* Classes used inside the installed packages. */
 @source "../../node_modules/@xsite/common/dist";
-@source "../../node_modules/@xsite/atom-breadcrumbs/dist";
-@source "../../node_modules/@xsite/atom-catalog-gallery/dist";
 @source "../../node_modules/@xsite/atom-filter-checkbox/dist";
-@source "../../node_modules/@xsite/atom-quantity-stepper/dist";
 @source "../../node_modules/@xsite/atom-sort-select/dist";
-@source "../../node_modules/@xsite/atom-stock-badge/dist";
-@source "../../node_modules/@xsite/atom-variant-chips/dist";
 @source "../../node_modules/@xsite/ui-header14/dist";
 @source "../../node_modules/@xsite/ui-hero24/dist";
+@source "../../node_modules/@xsite/ui-pdp1/dist";
 @source "../../node_modules/@xsite/ui-showcase5/dist";
 @source "../../node_modules/@xsite/ui-tile4/dist";
 

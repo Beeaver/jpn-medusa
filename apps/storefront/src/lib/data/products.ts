@@ -59,8 +59,10 @@ export const listProducts = async ({
     ...(countryCode ? channelHeaders(countryCode) : {}),
   }
 
+  // Prices and stock change in the backend without telling the storefront.
   const next = {
     ...(await getCacheOptions("products")),
+    revalidate: 60,
   }
 
   return sdk.client
