@@ -33,9 +33,18 @@ export const getCacheTag = async (tag: string): Promise<string> => {
   }
 }
 
+/**
+ * Seconds before cached Store API data is fetched again. Without a limit,
+ * "force-cache" keeps data until a tag is revalidated, and only the
+ * storefront's own actions do that, so price, stock or catalogue changes made
+ * in the admin would never show.
+ */
+export const DEFAULT_REVALIDATE_SECONDS = 300
+
 export const getCacheOptions = async (
-  tag: string
-): Promise<{ tags: string[] } | Record<string, never>> => {
+  tag: string,
+  revalidate: number = DEFAULT_REVALIDATE_SECONDS
+): Promise<{ tags?: string[]; revalidate?: number }> => {
   if (typeof window !== "undefined") {
     return {}
   }
@@ -43,10 +52,10 @@ export const getCacheOptions = async (
   const cacheTag = await getCacheTag(tag)
 
   if (!cacheTag) {
-    return {}
+    return { revalidate }
   }
 
-  return { tags: [`${cacheTag}`] }
+  return { tags: [`${cacheTag}`], revalidate }
 }
 
 // `sameSite: "lax"` rather than `"strict"`: the customer returns from a

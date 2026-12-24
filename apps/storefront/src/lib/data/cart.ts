@@ -477,7 +477,7 @@ export async function listCartOptions() {
     ...(await getAuthHeaders()),
   }
   const next = {
-    ...(await getCacheOptions("shippingOptions")),
+    ...(await getCacheOptions("shippingOptions", 60)),
   }
 
   return await sdk.client.fetch<{
