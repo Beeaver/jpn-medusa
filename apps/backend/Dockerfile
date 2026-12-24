@@ -13,6 +13,7 @@ WORKDIR /app
 ENV NODE_ENV=production \
     MEDUSA_DISABLE_TELEMETRY=true
 COPY --from=build /app/.medusa/server ./
+COPY --from=build /app/pnpm-lock.yaml ./
 COPY .npmrc ./
 RUN pnpm install --prod --frozen-lockfile
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh

@@ -81,6 +81,13 @@ const fileModule = {
 module.exports = defineConfig({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
+    // Medusa turns on SSL for Postgres when NODE_ENV is production. The
+    // database here is a container on the same private network without TLS,
+    // so SSL stays off unless DATABASE_SSL=true.
+    databaseDriverOptions:
+      process.env.DATABASE_SSL === "true"
+        ? { connection: { ssl: { rejectUnauthorized: false } } }
+        : { connection: { ssl: false } },
     redisUrl: REDIS_URL,
     workerMode:
       (process.env.MEDUSA_WORKER_MODE as
