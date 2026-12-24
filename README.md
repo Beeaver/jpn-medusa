@@ -105,6 +105,55 @@ wallets are `9806800001` to `9806800005`, password `Nepal@123` and token `123456
 For live payments, set `ESEWA_ENVIRONMENT=live`, `ESEWA_PRODUCT_CODE` and
 `ESEWA_SECRET_KEY`.
 
+## Saleor migration
+
+A temporary page in the admin, **Move from Saleor** (`/app/saleor-migration`),
+copies the live shop into Medusa. Connect it to the Saleor database, check what
+it found, save the settings, then run the steps one by one or all together.
+
+- **Saleor is only read.** Every query runs in a read-only transaction. A
+  Postgres user with only `SELECT` rights is still the better choice.
+- **The credentials stay in the backend's memory.** They are never stored,
+  logged or sent back to the browser. A restart or deploy forgets them.
+- **Every step can run again.** `saleor_migration_entry` records which Medusa
+  item each Saleor item became, with a fingerprint of what was written.
+  Unchanged items are skipped and changed ones are updated in place. If that
+  record is missing, items are matched by Saleor id, then by handle, SKU or
+  email. A changed item overwrites edits made to it in Medusa.
+- A deploy during a run stops it. Run the step again to finish.
+
+| Saleor | Medusa |
+| --- | --- |
+| Product in several collections | In the smallest one, plus a `collection:<handle>` tag for each |
+| SKU `arg full 1` | `ARG-FULL-1`; the old one is in the variant's `saleor_sku` metadata |
+| Stock on hand less allocated | Stock at the location chosen for the warehouse |
+| Channels with different prices in one region | The default channel's price, with a warning |
+| Product deleted since the last run | Draft |
+| Order number and date | Kept. New Medusa orders start 1000 higher |
+| Open order | Status pending, with the Saleor status in its metadata |
+
+Not imported: staff accounts, vouchers, gift cards and sale prices.
+
+Without S3, copied images go on the server's disk, and the step stops when less
+than 3 GB is free. After S3 is set up, running Images again copies them there.
+
+**Passwords.** `apps/backend/src/modules/emailpass-legacy` replaces Medusa's
+email sign-in with one that also accepts Saleor's password hashes. The first
+sign-in saves a Medusa hash instead. Keep it for as long as customers with an
+old hash may come back.
+
+**Removing the page after go-live.** Delete these, and the
+`./src/modules/saleor-migration` line in `medusa-config.ts`:
+
+- `apps/backend/src/admin/routes/saleor-migration`
+- `apps/backend/src/api/admin/saleor-migration`
+- `apps/backend/src/lib/saleor-migration`
+- `apps/backend/src/modules/saleor-migration`
+- `apps/backend/integration-tests/http/saleor-*`
+
+`emailpass-legacy` does not depend on them. Then drop the two tables:
+`DROP TABLE saleor_migration_entry, saleor_migration_state;`
+
 ## Deploy on Dokploy (beta)
 
 The target is Dokploy at host.beeaver.co: project `07G7J8PFqKP6oUkNBFbw7`,
@@ -152,8 +201,14 @@ NEXT_PUBLIC_BASE_URL=http://localhost:8000
 
 The store is then at http://localhost:8000/main.
 
-Run the unit tests (eSewa and channel config) with `cd apps/backend && pnpm test:unit`.
+Run the backend's unit tests with `cd apps/backend && pnpm test:unit`. The Saleor
+import has an integration test against a sample Saleor database. It needs
+Postgres and creates its own databases:
+
+```bash
+DB_HOST=localhost DB_USERNAME=postgres DB_PASSWORD=<password> pnpm test:integration:http
+```
 
 ## Not done yet
 
-- Import of products, customers and orders from Saleor (phase 2).
+- The import from Saleor has not run on real data yet.
