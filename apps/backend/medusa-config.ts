@@ -117,6 +117,7 @@ module.exports = defineConfig({
     { resolve: "@medusajs/medusa/translation" },
     ...redisModules,
     fileModule,
+    { resolve: "./src/modules/staff-access" },
     {
       resolve: "@medusajs/medusa/payment",
       options: {

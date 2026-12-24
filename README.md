@@ -77,6 +77,31 @@ channel's publishable key when it lists products and creates carts, so each
 channel shows only its own products and its carts land in the right sales
 channel.
 
+## Staff access
+
+Staff can be limited to the orders of one or more channels, as in Saleor. Set it
+in the admin under Settings > Staff access, before or after inviting someone.
+
+| | Full access | Limited to channels |
+| --- | --- | --- |
+| Orders, draft orders, payments, returns, claims, exchanges, exports | All | Own channels only: view and manage |
+| Products, stock, customers, promotions, prices, store settings | View and change | View only |
+| Managing staff, invites, API keys, workflows | Yes | No |
+
+- Everybody who could sign in when this was deployed kept full access. Anyone
+  added later sees no orders until an owner sets their access.
+- In a store without an owner, the first person to sign in becomes one. The last
+  owner cannot be limited or deleted. To get back in, run
+  `npx medusa exec ./src/scripts/grant-full-access.js <email>` in the backend container.
+- The limit is applied in the admin API by `apps/backend/src/lib/staff-access`, not
+  only in the screens. `rules.ts` lists what limited staff may do; everything else
+  is refused, so a new admin route is closed to them until it is added there.
+- Access is stored by email, with sales channel ids, in the `staffAccess` module.
+  Scripts such as the Saleor import should call `setStaffAccess()`. An order
+  without a sales channel is visible to owners only.
+- Secret API keys are not limited. Medusa's own roles (RBAC) are not used: they need
+  an Enterprise licence and do not filter orders by channel.
+
 ## eSewa
 
 1. At checkout the backend signs the ePay v2 form (HMAC-SHA256).
@@ -152,7 +177,8 @@ NEXT_PUBLIC_BASE_URL=http://localhost:8000
 
 The store is then at http://localhost:8000/main.
 
-Run the unit tests (eSewa and channel config) with `cd apps/backend && pnpm test:unit`.
+Run the unit tests with `cd apps/backend && pnpm test:unit`. The staff access tests
+against a real database are `DB_HOST=localhost DB_USERNAME=<user> DB_PASSWORD=<password> pnpm test:integration:http`.
 
 ## Not done yet
 
