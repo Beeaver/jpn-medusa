@@ -1,0 +1,110 @@
+import { isEsewa, isManual } from "@lib/constants"
+import { HttpTypes } from "@medusajs/types"
+import type {
+  NepalAddress,
+  PaymentMethod,
+  ShippingOption,
+} from "@xsite/ui-checkout1"
+
+/** Adapters between Medusa and the xsite checkout. */
+
+/** The form has one name field; Medusa stores a first and a last name. */
+export function toStoreAddress(address: NepalAddress, country?: string) {
+  const [firstName, ...rest] = address.name.trim().split(/\s+/)
+
+  return {
+    first_name: firstName,
+    last_name: rest.join(" "),
+    phone: address.phone.trim(),
+    address_1: address.address.trim(),
+    city: address.city.trim(),
+    province: address.district.trim(),
+    country_code: country,
+  }
+}
+
+/** What the customer entered before, or their saved address. */
+export function toNepalAddress(
+  cart: HttpTypes.StoreCart,
+  customer: HttpTypes.StoreCustomer | null
+): Partial<NepalAddress> {
+  const saved = cart.shipping_address?.address_1
+    ? cart.shipping_address
+    : customer?.addresses?.find((a) => a.is_default_shipping) ??
+      customer?.addresses?.[0]
+
+  return {
+    name:
+      [
+        saved?.first_name ?? customer?.first_name,
+        saved?.last_name ?? customer?.last_name,
+      ]
+        .filter(Boolean)
+        .join(" ") || "",
+    phone: saved?.phone ?? customer?.phone ?? "",
+    address: saved?.address_1 ?? "",
+    city: saved?.city ?? "",
+    district: saved?.province ?? "",
+    email: cart.email ?? customer?.email ?? "",
+  }
+}
+
+/** Delivery and pickup options that have stock for this bag. */
+export function toShippingOptions(
+  options: HttpTypes.StoreCartShippingOption[]
+): ShippingOption[] {
+  return options
+    .filter(
+      (option) =>
+        !(option as { insufficient_inventory?: boolean }).insufficient_inventory
+    )
+    .map((option) => ({
+      id: option.id,
+      name: option.name,
+      amount: option.amount ?? 0,
+      description: option.type?.description,
+    }))
+    .sort((a, b) => Number(a.amount === 0) - Number(b.amount === 0))
+}
+
+export function toPaymentMethods(
+  providers: HttpTypes.StorePaymentProvider[]
+): PaymentMethod[] {
+  return providers.flatMap(({ id }) => {
+    if (isEsewa(id)) {
+      return {
+        id,
+        name: "eSewa",
+        description: "You pay on eSewa's site, then come back here.",
+      }
+    }
+    if (isManual(id)) {
+      return {
+        id,
+        name: "Cash on delivery or pickup",
+        description: "Pay in cash when you receive your order.",
+      }
+    }
+    // Checkout has no form for other providers, such as cards.
+    return []
+  })
+}
+
+export function getEsewaForm(session: HttpTypes.StorePaymentSession) {
+  const { form_url: url, form_fields: fields } = session.data ?? {}
+
+  return typeof url === "string" && fields
+    ? { url, fields: fields as Record<string, string> }
+    : undefined
+}
+
+/** Reasons the eSewa return routes put in ?payment_error=. */
+export const PAYMENT_ERRORS: Record<string, string> = {
+  esewa_cancelled:
+    "The eSewa payment was cancelled. You can try again or choose another payment method.",
+  esewa_not_complete: "eSewa did not complete the payment. Please try again.",
+  esewa_bad_response:
+    "We could not read eSewa's response. If money left your account, contact us before paying again.",
+  esewa_not_verified:
+    "We could not confirm the eSewa payment yet. If money left your account, contact us before paying again.",
+}

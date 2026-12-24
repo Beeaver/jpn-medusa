@@ -6,19 +6,14 @@ import {
   checkBag,
   removeFromBag,
 } from "@lib/data/bag"
+import { useLatestCart } from "@lib/hooks/use-latest-cart"
 import { useLocalizedPath } from "@lib/hooks/use-localized-path"
-import {
-  findBagProblem,
-  getCheckoutStep,
-  toStoreLines,
-  toStoreTotals,
-} from "@lib/util/bag"
+import { findBagProblem, toStoreLines, toStoreTotals } from "@lib/util/bag"
 import { getChannelLocale } from "@lib/util/xsite"
 import { HttpTypes } from "@medusajs/types"
 import { Cart1 } from "@xsite/ui-cart1"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
 
 type BagProps = {
   cart?: HttpTypes.StoreCart | null
@@ -27,30 +22,14 @@ type BagProps = {
   drawer?: { open: boolean; onClose: () => void }
 }
 
-const REFRESH_AFTER_MS = 1000
-
 /** Bag contents, as a page or a drawer: maps a Medusa cart onto xsite cart1. */
 export default function Bag({ cart: pageCart, limits, drawer }: BagProps) {
   const router = useRouter()
   const { countryCode } = useParams()
   const toPath = useLocalizedPath()
 
-  // Shows the bag an action returned until the page itself has caught up.
-  // Next.js sometimes leaves the page it refreshes after an action uncommitted,
-  // so waiting for it alone could leave old quantities on screen.
-  const [changed, setChanged] = useState<{
-    cart: BagProps["cart"]
-    from: BagProps["cart"]
-  }>()
-  const isPageBehind = !!changed && changed.from === pageCart
-  const cart = isPageBehind ? changed.cart : pageCart
+  const [cart, setCart] = useLatestCart(pageCart)
   const problem = cart && limits ? findBagProblem(cart, limits) : undefined
-
-  useEffect(() => {
-    if (!isPageBehind) return
-    const timer = setTimeout(() => router.refresh(), REFRESH_AFTER_MS)
-    return () => clearTimeout(timer)
-  }, [isPageBehind, changed, router])
 
   // Rejects with the message for the customer; the package shows it and allows
   // a retry.
@@ -66,13 +45,13 @@ export default function Bag({ cart: pageCart, limits, drawer }: BagProps) {
       throw new Error(result.error)
     }
     if (result.cart !== undefined) {
-      setChanged({ cart: result.cart, from: pageCart })
+      setCart(result.cart)
     }
   }
 
   const handleCheckout = async () => {
     await run(checkBag)
-    router.push(toPath(`/checkout?step=${getCheckoutStep(cart!)}`))
+    router.push(toPath("/checkout"))
   }
 
   return (

@@ -20,6 +20,8 @@ import { getLocale } from "./locale-actions"
 
 /**
  * Retrieves a cart by its ID. If no ID is provided, it will use the cart ID from the cookies.
+ * A cart that already became an order is not returned: the backend can complete
+ * a paid cart after the customer left, while their cookie still points to it.
  * @param cartId - optional - The ID of the cart to retrieve.
  * @returns The cart object if found, or null if not found.
  */
@@ -50,7 +52,9 @@ export async function retrieveCart(cartId?: string, fields?: string) {
       next,
       cache: "force-cache",
     })
-    .then(({ cart }: { cart: HttpTypes.StoreCart }) => cart)
+    .then(({ cart }: { cart: HttpTypes.StoreCart }) =>
+      (cart as { completed_at?: string | null }).completed_at ? null : cart
+    )
     .catch(() => null)
 }
 
@@ -62,7 +66,7 @@ export async function getOrSetCart(countryCode: string) {
   }
 
   const channel = getChannel(countryCode)?.slug ?? CHANNELS[0].slug
-  let cart = await retrieveCart(undefined, "id,region_id,metadata")
+  let cart = await retrieveCart(undefined, "id,region_id,metadata,completed_at")
 
   // A cart belongs to the sales channel it was created in. Moving to another
   // channel starts a new cart there.
@@ -347,59 +351,6 @@ export async function submitPromotionForm(
   }
 }
 
-// TODO: Pass a POJO instead of a form entity here
-export async function setAddresses(currentState: unknown, formData: FormData) {
-  let channel: string | undefined
-  try {
-    if (!formData) {
-      throw new Error("No form data found when setting addresses")
-    }
-    const cartId = getCartId()
-    if (!cartId) {
-      throw new Error("No existing cart found when setting addresses")
-    }
-
-    const data = {
-      shipping_address: {
-        first_name: formData.get("shipping_address.first_name"),
-        last_name: formData.get("shipping_address.last_name"),
-        address_1: formData.get("shipping_address.address_1"),
-        address_2: "",
-        company: formData.get("shipping_address.company"),
-        postal_code: formData.get("shipping_address.postal_code"),
-        city: formData.get("shipping_address.city"),
-        country_code: formData.get("shipping_address.country_code"),
-        province: formData.get("shipping_address.province"),
-        phone: formData.get("shipping_address.phone"),
-      },
-      email: formData.get("email"),
-    } as any
-
-    const sameAsBilling = formData.get("same_as_billing")
-    if (sameAsBilling === "on") data.billing_address = data.shipping_address
-
-    if (sameAsBilling !== "on")
-      data.billing_address = {
-        first_name: formData.get("billing_address.first_name"),
-        last_name: formData.get("billing_address.last_name"),
-        address_1: formData.get("billing_address.address_1"),
-        address_2: "",
-        company: formData.get("billing_address.company"),
-        postal_code: formData.get("billing_address.postal_code"),
-        city: formData.get("billing_address.city"),
-        country_code: formData.get("billing_address.country_code"),
-        province: formData.get("billing_address.province"),
-        phone: formData.get("billing_address.phone"),
-      }
-    const cart = await updateCart(data)
-    channel = cart?.metadata?.channel as string | undefined
-  } catch (e: any) {
-    return e.message
-  }
-
-  redirect(localizedPath(channel, "/checkout?step=delivery"))
-}
-
 /**
  * Places an order for a cart. If no cart ID is provided, it will use the cart ID from the cookies.
  * @param cartId - optional - The ID of the cart to place an order for.
@@ -437,7 +388,9 @@ export async function placeOrder(cartId?: string) {
     revalidateTag(orderCacheTag)
 
     removeCartId()
-    redirect(localizedPath(countryCode, `/order/${cartRes?.order.id}/confirmed`))
+    redirect(
+      localizedPath(countryCode, `/order/${cartRes?.order.id}/confirmed`)
+    )
   }
 
   return cartRes.cart

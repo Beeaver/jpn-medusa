@@ -8,8 +8,10 @@
 @source "../../node_modules/@xsite/common/dist";
 @source "../../node_modules/@xsite/atom-filter-checkbox/dist";
 @source "../../node_modules/@xsite/atom-sort-select/dist";
+@source "../../node_modules/@xsite/atom-cart-line/dist";
 @source "../../node_modules/@xsite/atom-price/dist";
 @source "../../node_modules/@xsite/ui-cart1/dist";
+@source "../../node_modules/@xsite/ui-checkout1/dist";
 @source "../../node_modules/@xsite/ui-header14/dist";
 @source "../../node_modules/@xsite/ui-hero24/dist";
 @source "../../node_modules/@xsite/ui-pdp1/dist";
