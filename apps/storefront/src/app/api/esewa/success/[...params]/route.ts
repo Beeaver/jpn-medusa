@@ -1,8 +1,8 @@
 import { placeOrder } from "@lib/data/cart"
 import { setCartId } from "@lib/data/cookies"
 import { localizedPath } from "@lib/util/localized-path"
-import { unstable_rethrow } from "next/navigation"
-import { NextRequest, NextResponse } from "next/server"
+import { redirect, unstable_rethrow } from "next/navigation"
+import { NextRequest } from "next/server"
 
 /**
  * eSewa redirects here after payment: /api/esewa/success/<cartId>/<channel>
@@ -15,25 +15,24 @@ export async function GET(
   { params }: { params: Promise<{ params: string[] }> }
 ) {
   const [cartId, channel] = (await params).params
-  const { origin, searchParams } = req.nextUrl
-  const failed = (reason: string) =>
-    NextResponse.redirect(
-      `${origin}${localizedPath(channel, `/checkout?step=review&payment_error=${reason}`)}`
-    )
+  // Relative, because the server only knows its container address, not the shop's.
+  const failed = (reason: string): never =>
+    redirect(localizedPath(channel, `/checkout?payment_error=${reason}`))
 
   if (!cartId) {
-    return NextResponse.redirect(`${origin}${localizedPath(channel, "/cart")}`)
+    redirect(localizedPath(channel, "/cart"))
   }
 
-  const data = searchParams.get("data")
+  const data = req.nextUrl.searchParams.get("data")
   if (data) {
+    let status: string | undefined
     try {
-      const payload = JSON.parse(Buffer.from(data, "base64").toString("utf8"))
-      if (payload?.status && payload.status !== "COMPLETE") {
-        return failed("esewa_not_complete")
-      }
+      status = JSON.parse(Buffer.from(data, "base64").toString("utf8"))?.status
     } catch {
-      return failed("esewa_bad_response")
+      failed("esewa_bad_response")
+    }
+    if (status && status !== "COMPLETE") {
+      failed("esewa_not_complete")
     }
   }
 
@@ -44,8 +43,7 @@ export async function GET(
     await placeOrder(cartId)
   } catch (error) {
     unstable_rethrow(error)
-    return failed("esewa_not_verified")
   }
 
-  return failed("esewa_not_verified")
+  failed("esewa_not_verified")
 }

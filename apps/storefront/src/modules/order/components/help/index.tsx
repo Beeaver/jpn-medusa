@@ -1,23 +1,30 @@
+"use client"
+
+import { getSiteContent } from "@lib/site-content"
 import { Heading } from "@modules/common/components/ui"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import React from "react"
+import { useParams } from "next/navigation"
 
 const Help = () => {
+  const { phone, whatsapp } = getSiteContent(useParams().countryCode)
+  if (!phone && !whatsapp) return null
+
   return (
     <div className="mt-6">
       <Heading className="text-base-semi">Need help?</Heading>
-      <div className="text-base-regular my-2">
-        <ul className="gap-y-2 flex flex-col">
+      <ul className="text-base-regular my-2 gap-y-2 flex flex-col">
+        {phone && (
           <li>
-            <LocalizedClientLink href="/contact">Contact</LocalizedClientLink>
+            <a href={`tel:${phone.replace(/\s/g, "")}`}>Call {phone}</a>
           </li>
+        )}
+        {whatsapp && (
           <li>
-            <LocalizedClientLink href="/contact">
-              Returns & Exchanges
-            </LocalizedClientLink>
+            <a href={whatsapp} target="_blank" rel="noreferrer">
+              Message us on WhatsApp
+            </a>
           </li>
-        </ul>
-      </div>
+        )}
+      </ul>
     </div>
   )
 }
