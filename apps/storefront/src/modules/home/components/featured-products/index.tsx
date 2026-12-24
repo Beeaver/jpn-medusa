@@ -1,4 +1,5 @@
-import { listProducts } from "@lib/data/products"
+import { getCollectionFilters } from "@lib/data/collections"
+import { listProductsWithSort } from "@lib/data/products"
 import { HttpTypes } from "@medusajs/types"
 import ProductRail from "@modules/products/components/product-rail"
 
@@ -14,11 +15,12 @@ export default async function FeaturedProducts({
 }) {
   const rails = await Promise.all(
     collections.map(async (collection) => {
-      const { response } = await listProducts({
+      const { products } = await listProductsWithSort({
         countryCode,
-        queryParams: { collection_id: [collection.id], limit: RAIL_LIMIT },
+        filters: await getCollectionFilters(collection),
+        limit: RAIL_LIMIT,
       })
-      return { collection, products: response.products }
+      return { collection, products }
     })
   )
 

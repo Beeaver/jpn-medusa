@@ -1,3 +1,4 @@
+import { listCategoryTreeIds } from "@lib/data/categories"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
 
@@ -9,7 +10,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { HttpTypes } from "@medusajs/types"
 import { OptionValueIds } from "@lib/util/product-option-filters"
 
-export default function CategoryTemplate({
+export default async function CategoryTemplate({
   category,
   sortBy,
   page,
@@ -27,6 +28,7 @@ export default function CategoryTemplate({
 
   if (!category || !countryCode) notFound()
 
+  const filters = [{ category_id: await listCategoryTreeIds(category.id) }]
   const parents = [] as HttpTypes.StoreProductCategory[]
 
   const getParents = (category: HttpTypes.StoreProductCategory) => {
@@ -85,16 +87,12 @@ export default function CategoryTemplate({
           </ul>
         )}
         <Suspense
-          fallback={
-            <SkeletonProductGrid
-              numberOfProducts={category.products?.length ?? 8}
-            />
-          }
+          fallback={<SkeletonProductGrid />}
         >
           <PaginatedProducts
             sortBy={sort}
             page={pageNumber}
-            categoryId={category.id}
+            filters={filters}
             countryCode={countryCode}
             optionValueIds={optionValueIds}
           />
