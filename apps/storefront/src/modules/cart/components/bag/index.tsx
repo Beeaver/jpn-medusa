@@ -7,45 +7,68 @@ import {
   removeFromBag,
 } from "@lib/data/bag"
 import { useLocalizedPath } from "@lib/hooks/use-localized-path"
-import { getCheckoutStep, toStoreLines, toStoreTotals } from "@lib/util/bag"
+import {
+  findBagProblem,
+  getCheckoutStep,
+  toStoreLines,
+  toStoreTotals,
+} from "@lib/util/bag"
 import { getChannelLocale } from "@lib/util/xsite"
 import { HttpTypes } from "@medusajs/types"
 import { Cart1 } from "@xsite/ui-cart1"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
-import { useTransition } from "react"
+import { useEffect, useState } from "react"
 
 type BagProps = {
   cart?: HttpTypes.StoreCart | null
   /** Current stock per variant, when it is known. */
   limits?: Record<string, number>
-  /** Set when the bag can't be checked out as it is. */
-  problem?: string
   drawer?: { open: boolean; onClose: () => void }
 }
 
+const REFRESH_AFTER_MS = 1000
+
 /** Bag contents, as a page or a drawer: maps a Medusa cart onto xsite cart1. */
-export default function Bag({ cart, limits, problem, drawer }: BagProps) {
+export default function Bag({ cart: pageCart, limits, drawer }: BagProps) {
   const router = useRouter()
   const { countryCode } = useParams()
   const toPath = useLocalizedPath()
 
-  const [isUpdating, startUpdate] = useTransition()
+  // Shows the bag an action returned until the page itself has caught up.
+  // Next.js sometimes leaves the page it refreshes after an action uncommitted,
+  // so waiting for it alone could leave old quantities on screen.
+  const [changed, setChanged] = useState<{
+    cart: BagProps["cart"]
+    from: BagProps["cart"]
+  }>()
+  const isPageBehind = !!changed && changed.from === pageCart
+  const cart = isPageBehind ? changed.cart : pageCart
+  const problem = cart && limits ? findBagProblem(cart, limits) : undefined
+
+  useEffect(() => {
+    if (!isPageBehind) return
+    const timer = setTimeout(() => router.refresh(), REFRESH_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [isPageBehind, changed, router])
 
   // Rejects with the message for the customer; the package shows it and allows
-  // a retry. The transition ends when the new cart is on screen, so the buttons
-  // stay locked until the quantities they work from are current.
-  const run = (action: () => Promise<ActionResult>) =>
-    new Promise<void>((resolve, reject) =>
-      startUpdate(async () => {
-        const { error } = await action().catch(() => ({
-          error:
-            "We couldn't reach the store. Check your connection and try again.",
-        }))
-        if (error) reject(new Error(error))
-        else resolve()
+  // a retry.
+  const run = async (action: () => Promise<ActionResult>) => {
+    const result = await action().catch(
+      (): ActionResult => ({
+        error:
+          "We couldn't reach the store. Check your connection and try again.",
       })
     )
+
+    if (result.error) {
+      throw new Error(result.error)
+    }
+    if (result.cart !== undefined) {
+      setChanged({ cart: result.cart, from: pageCart })
+    }
+  }
 
   const handleCheckout = async () => {
     await run(checkBag)
@@ -61,7 +84,6 @@ export default function Bag({ cart, limits, problem, drawer }: BagProps) {
       currency={cart?.currency_code ?? ""}
       locale={getChannelLocale(countryCode)}
       linkComponent={Link}
-      loading={isUpdating}
       error={problem}
       checkoutDisabled={!!problem}
       onQuantityChange={(id, quantity) =>

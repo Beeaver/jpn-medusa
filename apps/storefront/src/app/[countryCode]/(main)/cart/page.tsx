@@ -1,7 +1,6 @@
 import { getBagLimits } from "@lib/data/bag"
 import { retrieveCart } from "@lib/data/cart"
 import { retrieveCustomer } from "@lib/data/customer"
-import { findBagProblem } from "@lib/util/bag"
 import Bag from "@modules/cart/components/bag"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -24,11 +23,7 @@ export default async function Cart() {
   return (
     <div className="mx-auto w-full max-w-3xl py-6" data-testid="cart-container">
       <h1 className="sr-only">Your bag</h1>
-      <Bag
-        cart={cart}
-        limits={limits}
-        problem={cart ? findBagProblem(cart, limits) : undefined}
-      />
+      <Bag cart={cart} limits={limits} />
       <div className="px-5 pb-10 text-sm md:px-8">
         {hasItems ? (
           <>

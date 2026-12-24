@@ -13,7 +13,11 @@ import { getAuthHeaders } from "./cookies"
  * instead of throwing, because Next.js hides the text of errors thrown by
  * server actions in production.
  */
-export type ActionResult = { error?: string }
+export type ActionResult = {
+  error?: string
+  /** The bag after the change, as Medusa calculated it. */
+  cart?: HttpTypes.StoreCart | null
+}
 
 const GENERIC_ERROR = "We couldn't update your bag. Please try again."
 
@@ -34,7 +38,7 @@ export async function changeBagQuantity(
 ): Promise<ActionResult> {
   try {
     await updateLineItem({ lineId, quantity })
-    return {}
+    return { cart: await retrieveCart() }
   } catch (error) {
     return toResult(error)
   }
@@ -43,7 +47,7 @@ export async function changeBagQuantity(
 export async function removeFromBag(lineId: string): Promise<ActionResult> {
   try {
     await deleteLineItem(lineId)
-    return {}
+    return { cart: await retrieveCart() }
   } catch (error) {
     return toResult(error)
   }
