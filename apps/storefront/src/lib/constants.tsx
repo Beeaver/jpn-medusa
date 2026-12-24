@@ -80,3 +80,6 @@ export const noDivisionCurrencies = [
   "xdr",
   "xau",
 ]
+
+/** Tags that the Saleor import adds for each collection of a product. */
+export const COLLECTION_TAG_PREFIX = "collection:"

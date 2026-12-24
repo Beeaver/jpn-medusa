@@ -1,4 +1,5 @@
 import { listProductsWithSort } from "@lib/data/products"
+import { HttpTypes } from "@medusajs/types"
 import { OptionValueIds } from "@lib/util/product-option-filters"
 import ProductPreview from "@modules/products/components/product-preview"
 import { Pagination } from "@modules/store/components/pagination"
@@ -6,63 +7,27 @@ import { SortOptions } from "@modules/store/components/refinement-list/sort-prod
 
 const PRODUCT_LIMIT = 12
 
-type PaginatedProductsParams = {
-  limit: number
-  collection_id?: string[]
-  category_id?: string[]
-  id?: string[]
-  order?: string
-  q?: string
-}
-
 export default async function PaginatedProducts({
   sortBy,
   page,
-  collectionId,
-  categoryId,
-  productsIds,
+  filters,
   countryCode,
   optionValueIds,
   query,
 }: {
   sortBy?: SortOptions
   page: number
-  collectionId?: string
-  categoryId?: string
-  productsIds?: string[]
+  /** Lists products that match any of these. Without it, all products. */
+  filters?: HttpTypes.StoreProductListParams[]
   countryCode: string
   optionValueIds?: OptionValueIds
   query?: string
 }) {
-  const queryParams: PaginatedProductsParams = {
-    limit: 12,
-  }
-
-  if (collectionId) {
-    queryParams["collection_id"] = [collectionId]
-  }
-
-  if (categoryId) {
-    queryParams["category_id"] = [categoryId]
-  }
-
-  if (productsIds) {
-    queryParams["id"] = productsIds
-  }
-
-  if (sortBy === "created_at") {
-    queryParams["order"] = "created_at"
-  }
-
-  if (query) {
-    queryParams["q"] = query
-  }
-
-  const {
-    response: { products, count },
-  } = await listProductsWithSort({
+  const { products, count } = await listProductsWithSort({
     page,
-    queryParams,
+    limit: PRODUCT_LIMIT,
+    filters,
+    queryParams: query ? { q: query } : undefined,
     sortBy,
     countryCode,
     optionValueIds,

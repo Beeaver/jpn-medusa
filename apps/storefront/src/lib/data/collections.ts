@@ -1,6 +1,7 @@
 "use server"
 
 import { sdk } from "@lib/config"
+import { COLLECTION_TAG_PREFIX } from "@lib/constants"
 import { HttpTypes } from "@medusajs/types"
 import { getCacheOptions } from "./cookies"
 
@@ -51,9 +52,36 @@ export const getCollectionByHandle = async (
 
   return await sdk.client
     .fetch<HttpTypes.StoreCollectionListResponse>(`/store/collections`, {
-      query: { handle, fields: "*products" },
+      query: { handle },
       next,
       cache: "force-cache",
     })
     .then(({ collections }) => collections[0] || null)
+}
+
+/**
+ * Filters for the products of a collection, to combine with "or". A Medusa
+ * product has one collection, but in Saleor it could be in several. The import
+ * keeps all of them as tags such as "collection:sale".
+ */
+export const getCollectionFilters = async (
+  collection: Pick<HttpTypes.StoreCollection, "id" | "handle">
+): Promise<HttpTypes.StoreProductListParams[]> => {
+  const next = {
+    ...(await getCacheOptions("collections")),
+  }
+
+  const tagId = await sdk.client
+    .fetch<HttpTypes.StoreProductTagListResponse>("/store/product-tags", {
+      query: { value: `${COLLECTION_TAG_PREFIX}${collection.handle}` },
+      next,
+      cache: "force-cache",
+    })
+    .then(({ product_tags }) => product_tags[0]?.id)
+    .catch(() => undefined)
+
+  return [
+    { collection_id: [collection.id] },
+    ...(tagId ? [{ tag_id: [tagId] }] : []),
+  ]
 }
