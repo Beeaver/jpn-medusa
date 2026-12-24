@@ -9,9 +9,8 @@ import {
   toPdpVariants,
 } from "@lib/util/xsite"
 import { HttpTypes } from "@medusajs/types"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { openBagDrawer } from "@modules/cart/components/bag-drawer"
 import { Pdp1Client, type Pdp1Selection } from "@xsite/ui-pdp1"
-import { X } from "lucide-react"
 import Link from "next/link"
 import { useParams, usePathname, useRouter } from "next/navigation"
 import { useMemo, useState } from "react"
@@ -45,7 +44,6 @@ export default function ProductDetail({
         variants[0]
       )?.id
   )
-  const [isAdded, setIsAdded] = useState(false)
 
   const selected = variants.find((v) => v.id === variantId) ?? variants[0]
   const price = getDisplayPrice(product, selected?.id)
@@ -63,21 +61,19 @@ export default function ProductDetail({
   const handleSizeChange = (_size: string, variant?: { id: string }) => {
     if (!variant) return
     setVariantId(variant.id)
-    setIsAdded(false)
     // Keeps the choice shareable, and loads that variant's own images.
     router.replace(`${pathname}?v_id=${variant.id}`, { scroll: false })
   }
 
   // A rejection is shown by the product page, which then allows a retry.
   const handleAddToBag = async ({ quantity }: Pdp1Selection) => {
-    setIsAdded(false)
     await addToCart({
       variantId: selected.id,
       quantity,
       countryCode: channel,
     })
-    setIsAdded(true)
     router.refresh()
+    openBagDrawer()
   }
 
   const rows = [
@@ -149,28 +145,6 @@ export default function ProductDetail({
               : [],
         }}
       />
-
-      {isAdded && (
-        <div
-          role="status"
-          className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center gap-4 bg-foreground px-4 py-3 text-sm text-background shadow-lg"
-        >
-          <span className="flex-1">Added to your bag.</span>
-          <LocalizedClientLink
-            href="/cart"
-            className="font-semibold underline underline-offset-4"
-          >
-            View bag
-          </LocalizedClientLink>
-          <button
-            type="button"
-            aria-label="Dismiss"
-            onClick={() => setIsAdded(false)}
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-      )}
     </div>
   )
 }
