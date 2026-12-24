@@ -1,0 +1,134 @@
+import { loadEnv, defineConfig } from "@medusajs/framework/utils";
+
+loadEnv(process.env.NODE_ENV || "development", process.cwd());
+
+const REDIS_URL = process.env.REDIS_URL;
+const S3_BUCKET = process.env.S3_BUCKET;
+
+// Redis-backed infrastructure modules. Without REDIS_URL (local dev) Medusa
+// falls back to its in-memory defaults.
+const redisModules = REDIS_URL
+  ? [
+      {
+        resolve: "@medusajs/medusa/caching",
+        options: {
+          providers: [
+            {
+              resolve: "@medusajs/caching-redis",
+              id: "caching-redis",
+              is_default: true,
+              options: { redisUrl: REDIS_URL },
+            },
+          ],
+        },
+      },
+      {
+        resolve: "@medusajs/medusa/event-bus-redis",
+        options: { redisUrl: REDIS_URL },
+      },
+      {
+        resolve: "@medusajs/medusa/workflow-engine-redis",
+        options: { redis: { redisUrl: REDIS_URL } },
+      },
+      {
+        resolve: "@medusajs/medusa/locking",
+        options: {
+          providers: [
+            {
+              resolve: "@medusajs/medusa/locking-redis",
+              id: "locking-redis",
+              is_default: true,
+              options: { redisUrl: REDIS_URL },
+            },
+          ],
+        },
+      },
+    ]
+  : [];
+
+// Product images go to S3 when configured, local disk otherwise.
+const fileModule = {
+  resolve: "@medusajs/medusa/file",
+  options: {
+    providers: S3_BUCKET
+      ? [
+          {
+            resolve: "@medusajs/medusa/file-s3",
+            id: "s3",
+            options: {
+              file_url: process.env.S3_FILE_URL,
+              access_key_id: process.env.S3_ACCESS_KEY_ID,
+              secret_access_key: process.env.S3_SECRET_ACCESS_KEY,
+              region: process.env.S3_REGION,
+              bucket: S3_BUCKET,
+              endpoint: process.env.S3_ENDPOINT || undefined,
+              prefix: process.env.S3_PREFIX || "medusa/",
+            },
+          },
+        ]
+      : [
+          {
+            resolve: "@medusajs/medusa/file-local",
+            id: "local",
+            options: {
+              backend_url: `${process.env.MEDUSA_BACKEND_URL || "http://localhost:9000"}/static`,
+            },
+          },
+        ],
+  },
+};
+
+module.exports = defineConfig({
+  projectConfig: {
+    databaseUrl: process.env.DATABASE_URL,
+    redisUrl: REDIS_URL,
+    workerMode:
+      (process.env.MEDUSA_WORKER_MODE as
+        | "shared"
+        | "worker"
+        | "server"
+        | undefined) || "shared",
+    http: {
+      storeCors: process.env.STORE_CORS!,
+      adminCors: process.env.ADMIN_CORS!,
+      authCors: process.env.AUTH_CORS!,
+      jwtSecret: process.env.JWT_SECRET,
+      cookieSecret: process.env.COOKIE_SECRET,
+    },
+    cookieOptions: {
+      secure:
+        process.env.COOKIE_SECURE !== undefined
+          ? process.env.COOKIE_SECURE === "true"
+          : process.env.NODE_ENV === "production",
+    },
+  },
+  admin: {
+    disable: process.env.DISABLE_MEDUSA_ADMIN === "true" || false,
+    backendUrl: process.env.MEDUSA_BACKEND_URL,
+  },
+  modules: [
+    { resolve: "@medusajs/medusa/translation" },
+    ...redisModules,
+    fileModule,
+    {
+      resolve: "@medusajs/medusa/payment",
+      options: {
+        providers: [
+          {
+            resolve: "./src/modules/esewa",
+            id: "esewa",
+            options: {
+              productCode: process.env.ESEWA_PRODUCT_CODE,
+              secretKey: process.env.ESEWA_SECRET_KEY,
+              environment: process.env.ESEWA_ENVIRONMENT || "test",
+              storefrontUrl: process.env.STOREFRONT_URL,
+            },
+          },
+        ],
+      },
+    },
+  ],
+  featureFlags: {
+    translation: true,
+  },
+});

@@ -1,0 +1,118 @@
+# Jersey Pasal Nepal on Medusa: one Dokploy Compose service, five containers.
+# Target: Dokploy at host.beeaver.co, project 07G7J8PFqKP6oUkNBFbw7,
+# environment SArwZyXCVe9SolUzJ2Ssx.
+# Domains (beta.jerseypasalnepal.com -> storefront:8000,
+# api-beta.jerseypasalnepal.com -> backend:9000) are attached in Dokploy.
+# All settings come from .env (see .env.example).
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-medusa}
+      POSTGRES_USER: ${POSTGRES_USER:-medusa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-medusa} -d ${POSTGRES_DB:-medusa}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./apps/backend
+    image: jpn-medusa-backend
+    restart: unless-stopped
+    # Passes per-channel keys such as MEDUSA_PUBLISHABLE_KEY_MAIN through.
+    env_file:
+      - path: .env
+        required: false
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    environment: &backend-env
+      DATABASE_URL: postgres://${POSTGRES_USER:-medusa}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-medusa}
+      REDIS_URL: redis://redis:6379
+      MEDUSA_WORKER_MODE: server
+      MEDUSA_BACKEND_URL: ${BACKEND_URL:?set BACKEND_URL}
+      STOREFRONT_URL: ${STOREFRONT_URL:?set STOREFRONT_URL}
+      STORE_CORS: ${STOREFRONT_URL}
+      ADMIN_CORS: ${BACKEND_URL}
+      AUTH_CORS: ${STOREFRONT_URL},${BACKEND_URL}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      COOKIE_SECRET: ${COOKIE_SECRET:?set COOKIE_SECRET}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      MEDUSA_PUBLISHABLE_KEY: ${MEDUSA_PUBLISHABLE_KEY:?set MEDUSA_PUBLISHABLE_KEY}
+      ESEWA_ENVIRONMENT: ${ESEWA_ENVIRONMENT:-test}
+      ESEWA_PRODUCT_CODE: ${ESEWA_PRODUCT_CODE:-}
+      ESEWA_SECRET_KEY: ${ESEWA_SECRET_KEY:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-ap-south-1}
+      S3_FILE_URL: ${S3_FILE_URL:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_PREFIX: ${S3_PREFIX:-medusa/}
+      MEDUSA_DISABLE_TELEMETRY: "true"
+    volumes:
+      # Local product images when S3 is not configured.
+      - backend-uploads:/app/static
+    expose:
+      - "9000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 10
+
+  worker:
+    image: jpn-medusa-backend
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    depends_on:
+      backend: { condition: service_healthy }
+    environment:
+      <<: *backend-env
+      MEDUSA_WORKER_MODE: worker
+      DISABLE_MEDUSA_ADMIN: "true"
+
+  storefront:
+    build:
+      context: ./apps/storefront
+      args:
+        NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${BACKEND_URL}
+        NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${MEDUSA_PUBLISHABLE_KEY}
+        NEXT_PUBLIC_BASE_URL: ${STOREFRONT_URL}
+        NEXT_PUBLIC_NOINDEX: ${STOREFRONT_NOINDEX:-true}
+        # JSON list of storefront channels; empty means the single "main" channel.
+        NEXT_PUBLIC_CHANNELS: ${STOREFRONT_CHANNELS:-}
+        MEDUSA_BACKEND_URL: ${BACKEND_URL}
+    restart: unless-stopped
+    depends_on:
+      backend: { condition: service_healthy }
+    environment:
+      # Server-side calls stay on the internal network.
+      MEDUSA_BACKEND_URL: http://backend:9000
+    expose:
+      - "8000"
+
+volumes:
+  postgres-data:
+  redis-data:
+  backend-uploads:

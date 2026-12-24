@@ -1,0 +1,6 @@
+# Local trial: docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+services:
+  backend:
+    ports: ["9000:9000"]
+  storefront:
+    ports: ["8000:8000"]
