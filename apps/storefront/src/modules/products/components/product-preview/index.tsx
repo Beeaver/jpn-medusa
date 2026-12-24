@@ -1,9 +1,15 @@
 "use client"
 
 import { useLocalizedPath } from "@lib/hooks/use-localized-path"
-import { getDisplayPrice, isSoldOut, toMedia } from "@lib/util/xsite"
+import {
+  getChannelLocale,
+  getDisplayPrice,
+  isSoldOut,
+  toMedia,
+} from "@lib/util/xsite"
 import { HttpTypes } from "@medusajs/types"
 import { Tile4 } from "@xsite/ui-tile4"
+import { useParams } from "next/navigation"
 
 /** Product card: maps a Medusa product onto the xsite Sports tile. */
 export default function ProductPreview({
@@ -11,6 +17,7 @@ export default function ProductPreview({
 }: {
   product: HttpTypes.StoreProduct
 }) {
+  const { countryCode } = useParams()
   const toPath = useLocalizedPath()
   const path = toPath(`/products/${product.handle}`)
   const image = product.thumbnail || product.images?.[0]?.url
@@ -20,6 +27,7 @@ export default function ProductPreview({
   return (
     <div className="h-full [&>article]:h-full" data-testid="product-wrapper">
       <Tile4
+        locale={getChannelLocale(countryCode)}
         title={product.title}
         image={image ? toMedia(image, product.title) : null}
         buttons={[
@@ -36,8 +44,6 @@ export default function ProductPreview({
           badge: soldOut ? "Sold out" : price?.discount,
           soldOut,
         }}
-        // The tile renders an inert heart by default. There is no wishlist yet.
-        wishlistAction={<></>}
       />
     </div>
   )

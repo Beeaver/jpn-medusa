@@ -4,12 +4,13 @@ import { getChannel } from "@lib/channels"
 import { sdk } from "@lib/config"
 import { isEsewa } from "@lib/constants"
 import { findBagProblem } from "@lib/util/bag"
-import { getEsewaForm, toStoreAddress } from "@lib/util/checkout"
+import { getEsewaForm, isPickup, toStoreAddress } from "@lib/util/checkout"
 import { HttpTypes } from "@medusajs/types"
 import type { CheckoutSelection, NepalAddress } from "@xsite/ui-checkout1"
 import { getBagLimits } from "./bag"
 import { initiatePaymentSession, setShippingMethod, updateCart } from "./cart"
 import { getAuthHeaders, getCartId } from "./cookies"
+import { listCartShippingMethods } from "./fulfillment"
 
 /**
  * Checkout steps for the xsite checkout. Like the bag actions, they return the
@@ -183,13 +184,25 @@ export async function prepareOrder(
     let cart = await requireCart()
     if (!cart) return { error: NO_CART }
 
-    const problem = findBagProblem(cart, await getBagLimits(cart))
+    const [limits, shippingOptions] = await Promise.all([
+      getBagLimits(cart),
+      listCartShippingMethods(cart.id),
+    ])
+    const problem = findBagProblem(cart, limits)
     if (problem) return { error: problem }
 
     const hasShipping = cart.shipping_methods?.some(
       (method) => method.shipping_option_id === selection.shippingId
     )
-    if (!hasShipping || !cart.shipping_address || !cart.email) {
+    const option = shippingOptions?.find((o) => o.id === selection.shippingId)
+    const address = cart.shipping_address
+    const hasAddress =
+      !!address?.first_name &&
+      !!address.phone &&
+      !!cart.email &&
+      // Only a pickup can do without a street.
+      (!!address.address_1 || (!!option && isPickup(option)))
+    if (!hasShipping || !hasAddress) {
       return {
         error: "Your delivery details changed. Please go back and check them.",
       }

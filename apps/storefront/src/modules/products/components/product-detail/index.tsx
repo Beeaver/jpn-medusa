@@ -55,6 +55,7 @@ export default function ProductDetail({
   const stock = selected.inventoryQuantity
   const isSoldOut = stock === 0
   const isLowStock = stock != null && stock < LOW_STOCK
+  const hasOneVariant = variants.length === 1
   const category = product.categories?.[0]
   const { whatsapp, trust } = getSiteContent(channel)
 
@@ -88,12 +89,12 @@ export default function ProductDetail({
       <Pdp1Client
         id={product.id}
         name={product.title}
-        className="[&_[role=tabpanel]_p]:whitespace-pre-line"
         linkComponent={Link}
         currency={price.currency}
         locale={getChannelLocale(channel)}
         variants={variants}
         selectedVariantId={selected.id}
+        hideSizePicker={hasOneVariant}
         images={images.map(({ url }) => ({ url, alt: product.title }))}
         printOptions={[]}
         trustItems={trust}
@@ -123,9 +124,16 @@ export default function ProductDetail({
             { label: product.title },
           ],
           eyebrow: product.collection?.title,
-          badges: price.discount
-            ? [{ label: price.discount, tone: "accent" }]
-            : [],
+          badges: [
+            ...(price.discount
+              ? [{ label: price.discount, tone: "accent" as const }]
+              : []),
+            // The stock label belongs to the size picker, so show it here
+            // when there is no size to pick.
+            ...(hasOneVariant && isLowStock && !isSoldOut
+              ? [{ label: `Only ${stock} left`, tone: "accent" as const }]
+              : []),
+          ],
           whatsappLabel: "Ask on WhatsApp",
           whatsappHref: whatsapp
             ? `${whatsapp}?text=${encodeURIComponent(

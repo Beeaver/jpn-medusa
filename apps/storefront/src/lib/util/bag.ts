@@ -23,6 +23,12 @@ export function toStoreLines(
         ? toPath(`/products/${item.product_handle}`)
         : undefined,
       quantity: item.quantity,
+      // Only useful next to a line total that covers more than one.
+      unitPrice:
+        item.quantity > 1
+          ? (item.original_total ?? item.unit_price * item.quantity) /
+            item.quantity
+          : undefined,
       // Before promotions, which have their own row in the totals.
       total:
         item.original_total ?? item.total ?? item.unit_price * item.quantity,

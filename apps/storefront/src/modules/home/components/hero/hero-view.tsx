@@ -1,9 +1,10 @@
 "use client"
 
 import { useLocalizedPath } from "@lib/hooks/use-localized-path"
-import { getDisplayPrice, toMedia } from "@lib/util/xsite"
+import { getChannelLocale, getDisplayPrice, toMedia } from "@lib/util/xsite"
 import { HttpTypes } from "@medusajs/types"
 import { Hero24 } from "@xsite/ui-hero24"
+import { useParams } from "next/navigation"
 
 export default function HeroView({
   featured,
@@ -14,6 +15,7 @@ export default function HeroView({
   sidebar: HttpTypes.StoreProduct[]
   sidebarTitle: string
 }) {
+  const { countryCode } = useParams()
   const toPath = useLocalizedPath()
   const featuredPrice = featured && getDisplayPrice(featured)
   const featuredImage = featured?.thumbnail || featured?.images?.[0]?.url
@@ -21,6 +23,7 @@ export default function HeroView({
   return (
     <div className="[&_h1]:font-display [&_h1]:font-extrabold [&_h1]:uppercase [&_h1]:italic">
       <Hero24
+        locale={getChannelLocale(countryCode)}
         title="Premium sports jerseys and apparel"
         description="Club and country kits, boots and accessories for players and fans."
         primary_buttons={[

@@ -11,6 +11,8 @@ import { useLocalizedPath } from "@lib/hooks/use-localized-path"
 import { findBagProblem, toStoreLines, toStoreTotals } from "@lib/util/bag"
 import { getChannelLocale } from "@lib/util/xsite"
 import { HttpTypes } from "@medusajs/types"
+import DiscountCode from "@modules/checkout/components/discount-code"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Cart1 } from "@xsite/ui-cart1"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
@@ -58,12 +60,35 @@ export default function Bag({ cart: pageCart, limits, drawer }: BagProps) {
     <Cart1
       {...(drawer ? { mode: "drawer", ...drawer } : { mode: "page" })}
       title="Your bag"
+      headingLevel={drawer ? 2 : 1}
       items={toStoreLines(cart, toPath, limits)}
       totals={cart ? toStoreTotals(cart) : []}
       currency={cart?.currency_code ?? ""}
       locale={getChannelLocale(countryCode)}
       linkComponent={Link}
       error={problem}
+      emptyAction={
+        <LocalizedClientLink
+          href="/store"
+          className="font-semibold underline underline-offset-4"
+        >
+          Shop all products
+        </LocalizedClientLink>
+      }
+      footer={
+        <div className="mt-4 text-sm">
+          {drawer ? (
+            <LocalizedClientLink
+              href="/cart"
+              className="underline underline-offset-4"
+            >
+              View bag
+            </LocalizedClientLink>
+          ) : (
+            cart && <DiscountCode cart={cart} />
+          )}
+        </div>
+      }
       checkoutDisabled={!!problem}
       onQuantityChange={(id, quantity) =>
         run(() => changeBagQuantity(id, quantity))
