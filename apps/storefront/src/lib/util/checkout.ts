@@ -1,6 +1,7 @@
 import { isEsewa, isManual } from "@lib/constants"
 import { HttpTypes } from "@medusajs/types"
 import type {
+  CheckoutStep,
   NepalAddress,
   PaymentMethod,
   ShippingOption,
@@ -28,7 +29,8 @@ export function toNepalAddress(
   cart: HttpTypes.StoreCart,
   customer: HttpTypes.StoreCustomer | null
 ): Partial<NepalAddress> {
-  const saved = cart.shipping_address?.address_1
+  // Pickup orders have a name but no street.
+  const saved = cart.shipping_address?.first_name
     ? cart.shipping_address
     : customer?.addresses?.find((a) => a.is_default_shipping) ??
       customer?.addresses?.[0]
@@ -46,6 +48,45 @@ export function toNepalAddress(
     city: saved?.city ?? "",
     district: saved?.province ?? "",
     email: cart.email ?? customer?.email ?? "",
+  }
+}
+
+export function isPickup(option: HttpTypes.StoreCartShippingOption) {
+  const { service_zone: zone } = option as {
+    // Returned by the API, but missing in the SDK's type.
+    service_zone?: { fulfillment_set?: { type?: string } }
+  }
+  return zone?.fulfillment_set?.type === "pickup"
+}
+
+/**
+ * Where checkout opens: at the first step that still needs the customer, with
+ * their earlier choices selected.
+ */
+export function getCheckoutStart(
+  cart: HttpTypes.StoreCart,
+  hasPaymentError: boolean
+): {
+  initialStep: CheckoutStep
+  initialShippingId?: string
+  initialPaymentId?: string
+} {
+  const paymentId =
+    cart.payment_collection?.payment_sessions?.[0]?.provider_id
+  // eSewa does not reopen a transaction, and this one may have been used
+  // already. Choosing the payment again starts a new one.
+  const mustPickPayment = hasPaymentError || isEsewa(paymentId)
+
+  return {
+    // An address the cart doesn't have yet is only a suggestion to confirm.
+    initialStep: !cart.shipping_address?.first_name
+      ? "address"
+      : mustPickPayment
+      ? "payment"
+      : "review",
+    initialShippingId:
+      cart.shipping_methods?.at(-1)?.shipping_option_id ?? undefined,
+    initialPaymentId: paymentId,
   }
 }
 

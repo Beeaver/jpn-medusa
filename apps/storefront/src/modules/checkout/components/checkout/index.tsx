@@ -10,8 +10,11 @@ import {
 import { useLatestCart } from "@lib/hooks/use-latest-cart"
 import { useLocalizedPath } from "@lib/hooks/use-localized-path"
 import { toStoreLines, toStoreTotals } from "@lib/util/bag"
+import type { getCheckoutStart } from "@lib/util/checkout"
+import { getDistricts } from "@lib/util/districts"
 import { getChannelLocale } from "@lib/util/xsite"
 import { HttpTypes } from "@medusajs/types"
+import DiscountCode from "@modules/checkout/components/discount-code"
 import {
   Checkout1,
   type CheckoutSelection,
@@ -26,11 +29,17 @@ import { useEffect, useState } from "react"
 type CheckoutProps = {
   cart: HttpTypes.StoreCart
   address: Partial<NepalAddress>
+  /** The step and choices to open with. */
+  start: ReturnType<typeof getCheckoutStart>
   shippingOptions: ShippingOption[]
+  /** Options the customer collects, which need no street address. */
+  pickupIds: string[]
   paymentMethods: PaymentMethod[]
   /** Why the customer came back from a payment without an order. */
   paymentError?: string
 }
+
+const PICKUP_FIELDS = ["name", "phone", "email"] as const
 
 const OFFLINE =
   "We couldn't reach the store. Check your connection and try again."
@@ -57,7 +66,9 @@ function postForm({ url, fields }: { url: string; fields: object }) {
 export default function Checkout({
   cart: pageCart,
   address,
+  start,
   shippingOptions,
+  pickupIds,
   paymentMethods,
   paymentError,
 }: CheckoutProps) {
@@ -66,7 +77,8 @@ export default function Checkout({
   const [cart, setCart] = useLatestCart(pageCart)
   const [error, setError] = useState(paymentError)
   const [isConfirmed, setIsConfirmed] = useState(false)
-  const [isPaying, setIsPaying] = useState(false)
+  const [shippingId, setShippingId] = useState(start.initialShippingId)
+  const isPickup = pickupIds.includes(shippingId ?? "")
 
   // The browser's Back button can restore this page as it was when it left for
   // eSewa, with everything locked. Load it again to see where the order stands.
@@ -93,6 +105,11 @@ export default function Checkout({
     }
   }
 
+  const handleSelectShipping = async (id: string) => {
+    await run(() => selectCheckoutShipping(id))
+    setShippingId(id)
+  }
+
   const handlePlaceOrder = async (selection: CheckoutSelection) => {
     setError(undefined)
     const prepared = await prepareOrder(selection, cart.total).catch(() => ({
@@ -104,7 +121,6 @@ export default function Checkout({
     }
 
     if (prepared.esewa) {
-      setIsPaying(true)
       postForm(prepared.esewa)
       return
     }
@@ -135,17 +151,27 @@ export default function Checkout({
       linkComponent={Link}
       address={address}
       requireEmail
+      {...start}
+      stepOrder={["delivery", "address"]}
+      requiredFields={isPickup ? PICKUP_FIELDS : undefined}
+      addressFields={isPickup ? PICKUP_FIELDS : undefined}
+      districtOptions={getDistricts(countryCode)}
+      summaryFooter={
+        <div className="py-3 text-sm">
+          <DiscountCode cart={cart} />
+        </div>
+      }
       shippingOptions={shippingOptions}
       paymentMethods={paymentMethods}
       confirmed={isConfirmed}
       error={error}
       quantityLabel="Quantity"
       onSubmitAddress={(value) => run(() => submitCheckoutAddress(value))}
-      onSelectShipping={(id) => run(() => selectCheckoutShipping(id))}
+      onSelectShipping={handleSelectShipping}
       onSelectPayment={(id) => run(() => selectCheckoutPayment(id))}
       onPlaceOrder={handlePlaceOrder}
       labels={{
-        shippingAddress: "Address",
+        shippingAddress: isPickup ? "Contact" : "Address",
         delivery: "Delivery",
         payment: "Payment",
         review: "Review",
@@ -158,7 +184,8 @@ export default function Checkout({
         back: "Back",
         next: "Continue",
         placeOrder: "Place order",
-        pending: isPaying ? "Taking you to eSewa…" : "Please wait…",
+        pending: "Please wait…",
+        pendingMessage: "Taking you to eSewa…",
         confirmed: "Your order is confirmed. Opening it now…",
         unavailable:
           "Nothing is available for this order right now. Please contact us.",

@@ -3,6 +3,8 @@ import { retrieveCustomer } from "@lib/data/customer"
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import { listCartPaymentMethods } from "@lib/data/payment"
 import {
+  getCheckoutStart,
+  isPickup,
   PAYMENT_ERRORS,
   toNepalAddress,
   toPaymentMethods,
@@ -10,7 +12,6 @@ import {
 } from "@lib/util/checkout"
 import { localizedPath } from "@lib/util/localized-path"
 import Checkout from "@modules/checkout/components/checkout"
-import DiscountCode from "@modules/checkout/components/discount-code"
 import { Metadata } from "next"
 import { redirect } from "next/navigation"
 
@@ -43,19 +44,18 @@ export default async function CheckoutPage(props: {
     listCartPaymentMethods(cart.region_id ?? ""),
   ])
 
+  const paymentErrorMessage = PAYMENT_ERRORS[paymentError ?? ""]
+
   return (
-    <>
-      <Checkout
-        key={cart.id}
-        cart={cart}
-        address={toNepalAddress(cart, customer)}
-        shippingOptions={toShippingOptions(shippingOptions ?? [])}
-        paymentMethods={toPaymentMethods(providers ?? [])}
-        paymentError={PAYMENT_ERRORS[paymentError ?? ""]}
-      />
-      <div className="mx-auto max-w-5xl px-4 pb-10 text-sm md:px-8">
-        <DiscountCode cart={cart} />
-      </div>
-    </>
+    <Checkout
+      key={cart.id}
+      cart={cart}
+      start={getCheckoutStart(cart, !!paymentErrorMessage)}
+      address={toNepalAddress(cart, customer)}
+      shippingOptions={toShippingOptions(shippingOptions ?? [])}
+      pickupIds={(shippingOptions ?? []).filter(isPickup).map(({ id }) => id)}
+      paymentMethods={toPaymentMethods(providers ?? [])}
+      paymentError={paymentErrorMessage}
+    />
   )
 }

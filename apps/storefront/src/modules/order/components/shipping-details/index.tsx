@@ -9,6 +9,9 @@ type ShippingDetailsProps = {
 }
 
 const ShippingDetails = ({ order }: ShippingDetailsProps) => {
+  // Pickup orders have a name but no street.
+  const hasStreet = !!order.shipping_address?.address_1
+
   return (
     <div>
       <Heading level="h2" className="flex flex-row text-3xl-regular my-6">
@@ -20,28 +23,32 @@ const ShippingDetails = ({ order }: ShippingDetailsProps) => {
           data-testid="shipping-address-summary"
         >
           <Text className="txt-medium-plus text-ui-fg-base mb-1">
-            Shipping Address
+            {hasStreet ? "Shipping Address" : "Collected by"}
           </Text>
           <Text className="txt-medium text-ui-fg-subtle">
             {order.shipping_address?.first_name}{" "}
             {order.shipping_address?.last_name}
           </Text>
-          <Text className="txt-medium text-ui-fg-subtle">
-            {order.shipping_address?.address_1}{" "}
-            {order.shipping_address?.address_2}
-          </Text>
-          <Text className="txt-medium text-ui-fg-subtle">
-            {[
-              order.shipping_address?.city,
-              order.shipping_address?.province,
-              order.shipping_address?.postal_code,
-            ]
-              .filter(Boolean)
-              .join(", ")}
-          </Text>
-          <Text className="txt-medium text-ui-fg-subtle">
-            {order.shipping_address?.country_code?.toUpperCase()}
-          </Text>
+          {hasStreet && (
+            <>
+              <Text className="txt-medium text-ui-fg-subtle">
+                {order.shipping_address?.address_1}{" "}
+                {order.shipping_address?.address_2}
+              </Text>
+              <Text className="txt-medium text-ui-fg-subtle">
+                {[
+                  order.shipping_address?.city,
+                  order.shipping_address?.province,
+                  order.shipping_address?.postal_code,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              </Text>
+              <Text className="txt-medium text-ui-fg-subtle">
+                {order.shipping_address?.country_code?.toUpperCase()}
+              </Text>
+            </>
+          )}
         </div>
 
         <div

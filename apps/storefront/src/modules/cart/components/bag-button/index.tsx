@@ -5,13 +5,12 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { ShoppingBag } from "lucide-react"
 import { MouseEvent } from "react"
 
-/** Header bag icon. Opens the drawer, or the bag page from the mobile menu. */
+/** Header bag icon. Opens the drawer, or the bag page in a new tab. */
 export default function BagButton({ count }: { count: number }) {
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     const newTab =
       event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
-    // The mobile menu is modal and would block a drawer opened from inside it.
-    if (newTab || event.currentTarget.closest("[role=dialog]")) return
+    if (newTab) return
     event.preventDefault()
     openBagDrawer()
   }
