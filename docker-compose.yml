@@ -37,6 +37,9 @@ services:
     build: ./apps/backend
     image: jpn-medusa-backend
     restart: unless-stopped
+    # The server's own resolver cannot look up esewa.com.np. Service names
+    # (postgres, redis) still resolve through Docker.
+    dns: &public-dns ["1.1.1.1", "8.8.8.8"]
     # Passes per-channel keys such as MEDUSA_PUBLISHABLE_KEY_MAIN through.
     env_file:
       - path: .env
@@ -82,6 +85,7 @@ services:
   worker:
     image: jpn-medusa-backend
     restart: unless-stopped
+    dns: *public-dns
     env_file:
       - path: .env
         required: false
