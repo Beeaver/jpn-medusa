@@ -1,6 +1,67 @@
-@import "tailwindcss/base";
-@import "tailwindcss/components";
-@import "tailwindcss/utilities";
+/* Tailwind 4 plus the token names used by every @xsite package. */
+@import "@xsite/common/styles";
+@import "@medusajs/ui-preset/theme.css";
+
+@config "../../tailwind.config.js";
+
+/* Classes used inside the installed packages. */
+@source "../../node_modules/@xsite/common/dist";
+@source "../../node_modules/@xsite/atom-breadcrumbs/dist";
+@source "../../node_modules/@xsite/atom-catalog-gallery/dist";
+@source "../../node_modules/@xsite/atom-filter-checkbox/dist";
+@source "../../node_modules/@xsite/atom-quantity-stepper/dist";
+@source "../../node_modules/@xsite/atom-sort-select/dist";
+@source "../../node_modules/@xsite/atom-stock-badge/dist";
+@source "../../node_modules/@xsite/atom-variant-chips/dist";
+@source "../../node_modules/@xsite/ui-header14/dist";
+@source "../../node_modules/@xsite/ui-hero24/dist";
+@source "../../node_modules/@xsite/ui-showcase5/dist";
+@source "../../node_modules/@xsite/ui-tile4/dist";
+
+@theme inline {
+  --font-sans: var(--font-inter), sans-serif;
+  --font-display: var(--font-kanit), sans-serif;
+}
+
+/* Brand theme, with the colours of the Saleor storefront at jerseypasalnepal.com. */
+*:root {
+  --background: #ffffff;
+  --foreground: #1a202c;
+  --card: #ffffff;
+  --card-foreground: #1a202c;
+  --popover: #ffffff;
+  --popover-foreground: #1a202c;
+  --primary: #e50914;
+  --primary-foreground: #ffffff;
+  --secondary: #f7fafc;
+  --secondary-foreground: #1a202c;
+  --muted: #f7fafc;
+  --muted-foreground: #4a5568;
+  --accent: #f7fafc;
+  --accent-foreground: #1a202c;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #e50914;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 @layer utilities {
   /* Chrome, Safari and Opera */
@@ -19,7 +80,7 @@
 
   input:focus ~ label,
   input:not(:placeholder-shown) ~ label {
-    @apply -translate-y-2 text-xsmall-regular;
+    @apply -translate-y-2 text-[10px] leading-4 font-normal;
   }
 
   input:focus ~ label {

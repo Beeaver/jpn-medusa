@@ -13,6 +13,7 @@ type StorePageSearchParams = Record<string, string | string[] | undefined> & {
   sortBy?: SortOptions
   page?: string
   optionValueIds?: string | string[]
+  q?: string | string[]
 }
 
 type Params = {
@@ -26,6 +27,7 @@ export default async function StorePage(props: Params) {
   const params = await props.params;
   const searchParams = await props.searchParams;
   const { sortBy, page } = searchParams
+  const query = (Array.isArray(searchParams.q) ? searchParams.q[0] : searchParams.q)?.trim()
   const optionValueIds = parseOptionValueIds(searchParams)
 
   return (
@@ -34,6 +36,7 @@ export default async function StorePage(props: Params) {
       page={page}
       countryCode={params.countryCode}
       optionValueIds={optionValueIds}
+      query={query || undefined}
     />
   )
 }

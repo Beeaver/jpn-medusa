@@ -95,6 +95,8 @@ services:
   storefront:
     build:
       context: ./apps/storefront
+      secrets:
+        - xsite_npm_token
       args:
         NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${BACKEND_URL}
         NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${MEDUSA_PUBLISHABLE_KEY}
@@ -111,6 +113,11 @@ services:
       MEDUSA_BACKEND_URL: http://backend:9000
     expose:
       - "8000"
+
+secrets:
+  # Read token for verdaccio.xsite.live, only used while building the storefront.
+  xsite_npm_token:
+    environment: XSITE_NPM_TOKEN
 
 volumes:
   postgres-data:

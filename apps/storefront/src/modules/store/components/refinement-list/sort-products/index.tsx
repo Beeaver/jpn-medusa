@@ -1,6 +1,6 @@
 "use client"
 
-import FilterRadioGroup from "@modules/common/components/filter-radio-group"
+import { SortSelect } from "@xsite/atom-sort-select"
 
 export type SortOptions = "price_asc" | "price_desc" | "created_at"
 
@@ -11,38 +11,25 @@ type SortProductsProps = {
 }
 
 const sortOptions = [
-  {
-    value: "created_at",
-    label: "Latest Arrivals",
-  },
-  {
-    value: "price_asc",
-    label: "Price: Low -> High",
-  },
-  {
-    value: "price_desc",
-    label: "Price: High -> Low",
-  },
+  { value: "created_at", label: "Latest arrivals" },
+  { value: "price_asc", label: "Price: low to high" },
+  { value: "price_desc", label: "Price: high to low" },
 ]
 
 const SortProducts = ({
   "data-testid": dataTestId,
   sortBy,
   setQueryParams,
-}: SortProductsProps) => {
-  const handleChange = (value: string) => {
-    setQueryParams("sortBy", value as SortOptions)
-  }
-
-  return (
-    <FilterRadioGroup
-      title="Sort by"
-      items={sortOptions}
+}: SortProductsProps) => (
+  <div data-testid={dataTestId}>
+    <SortSelect
+      label="Sort by"
+      options={sortOptions}
       value={sortBy}
-      handleChange={handleChange}
-      data-testid={dataTestId}
+      onChange={(value) => setQueryParams("sortBy", value)}
+      className="[&>select]:flex-1 [&>select]:rounded-none"
     />
-  )
-}
+  </div>
+)
 
 export default SortProducts

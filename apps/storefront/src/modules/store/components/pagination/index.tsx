@@ -35,9 +35,13 @@ export function Pagination({
   ) => (
     <button
       key={p}
-      className={clx("txt-xlarge-plus text-ui-fg-muted", {
-        "text-ui-fg-base hover:text-ui-fg-subtle": isCurrent,
-      })}
+      className={clx(
+        "flex h-9 min-w-9 items-center justify-center border px-2 text-sm tabular-nums",
+        isCurrent
+          ? "border-foreground bg-foreground text-background"
+          : "border-border text-foreground hover:bg-muted"
+      )}
+      aria-current={isCurrent ? "page" : undefined}
       disabled={isCurrent}
       onClick={() => handlePageChange(p)}
     >
@@ -49,7 +53,7 @@ export function Pagination({
   const renderEllipsis = (key: string) => (
     <span
       key={key}
-      className="txt-xlarge-plus text-ui-fg-muted items-center cursor-default"
+      className="flex h-9 items-center text-sm text-muted-foreground"
     >
       ...
     </span>
@@ -108,7 +112,7 @@ export function Pagination({
   // Render the component
   return (
     <div className="flex justify-center w-full mt-12">
-      <div className="flex gap-3 items-end" data-testid={dataTestid}>{renderPageButtons()}</div>
+      <div className="flex flex-wrap items-center gap-2" data-testid={dataTestid}>{renderPageButtons()}</div>
     </div>
   )
 }

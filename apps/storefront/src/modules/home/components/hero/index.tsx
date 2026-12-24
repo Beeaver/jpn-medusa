@@ -1,31 +1,28 @@
-import { Github } from "@medusajs/icons";
-import { Button, Heading } from "@modules/common/components/ui";
-const Hero = () => {
-  return (
-    <div className="h-[75vh] w-full border-b border-ui-border-base relative bg-ui-bg-subtle">
-      <div className="absolute inset-0 z-10 flex flex-col justify-center items-center text-center small:p-32 gap-6">
-        <span>
-          <Heading
-            level="h1"
-            className="text-3xl leading-10 text-ui-fg-base font-normal"
-          >
-            Ecommerce Starter Template
-          </Heading>
-          <Heading
-            level="h2"
-            className="text-3xl leading-10 text-ui-fg-subtle font-normal"
-          >
-            Powered by Medusa and Next.js
-          </Heading>
-        </span>
-        <a href="https://github.com/medusajs/dtc-starter" target="_blank">
-          <Button variant="secondary">
-            View on GitHub <Github />
-          </Button>
-        </a>
-      </div>
-    </div>
-  );
-};
+import { listProducts } from "@lib/data/products"
+import { getDisplayPrice, isSoldOut } from "@lib/util/xsite"
+import HeroView from "./hero-view"
 
-export default Hero;
+const SIDEBAR_LIMIT = 4
+
+/** Home hero. Shows sale products when there are any, else the newest ones. */
+export default async function Hero({ countryCode }: { countryCode: string }) {
+  const {
+    response: { products },
+  } = await listProducts({
+    countryCode,
+    queryParams: { limit: 50, order: "-created_at" },
+  })
+
+  const available = products.filter((p) => getDisplayPrice(p) && !isSoldOut(p))
+  const onSale = available.filter((p) => getDisplayPrice(p)?.compareAt)
+  const hasSale = onSale.length > 0
+  const [featured, ...rest] = hasSale ? onSale : available
+
+  return (
+    <HeroView
+      featured={featured}
+      sidebar={rest.slice(0, SIDEBAR_LIMIT)}
+      sidebarTitle={hasSale ? "On sale now" : "Just in"}
+    />
+  )
+}

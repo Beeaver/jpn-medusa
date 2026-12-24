@@ -25,6 +25,22 @@ Both apps started from `templates/template-ecommerce-1` in Beeaver/ui-builder.
   with no channel, such as `/products/x`, redirects into the default channel.
 - **Beta**: `STOREFRONT_NOINDEX=true` sets noindex and a robots.txt that disallows everything.
 
+## Design
+
+The storefront uses published xsite packages from `verdaccio.xsite.live`: the Sports
+header, hero, showcase and tile, plus the atoms used on the listing and product pages.
+
+- Versions are pinned in `apps/storefront/package.json` to the ones on ui-builder's
+  `production` branch. Check that branch before bumping: the registry's `latest` tag can
+  point to a release that is not on it. Do not copy package source into this repo.
+- The Sports product page (`pdp1`) is not on `production` yet, so the product page is
+  composed here from production atoms.
+- `src/lib/util/xsite.ts` maps Medusa products and prices to the package props.
+- Colours and fonts are the CSS variables in `src/styles/globals.css`.
+- Hrefs given to the packages go through `useLocalizedPath()`, and prices use the
+  currency Medusa returns, so nothing is tied to one channel.
+- Installing needs `XSITE_NPM_TOKEN` in the shell. Docker gets it as a build secret.
+
 ## Channels
 
 A Saleor channel holds a currency, its countries, which products are listed,
@@ -119,6 +135,7 @@ You need Postgres 16, Redis 7 and Node 22.22 or later.
 cd apps/backend && cp ../../.env.example .env   # then edit DATABASE_URL, REDIS_URL, etc.
 pnpm install && npx medusa db:migrate && pnpm dev          # http://localhost:9000
 
+export XSITE_NPM_TOKEN=<read token>
 cd apps/storefront && pnpm install && pnpm dev             # http://localhost:8000
 ```
 
@@ -140,6 +157,3 @@ Run the unit tests (eSewa and channel config) with `cd apps/backend && pnpm test
 ## Not done yet
 
 - Import of products, customers and orders from Saleor (phase 2).
-- Design from the xsite-ui-builder Ecommerce/Sports packages. This needs read
-  access to the private registry at verdaccio.xsite.live, passed as a build
-  secret and never committed.

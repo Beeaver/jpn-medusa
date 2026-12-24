@@ -1,16 +1,36 @@
+import { listProducts } from "@lib/data/products"
 import { HttpTypes } from "@medusajs/types"
-import ProductRail from "@modules/home/components/featured-products/product-rail"
+import ProductRail from "@modules/products/components/product-rail"
 
+const RAIL_LIMIT = 15
+
+/** One rail per collection, skipping collections with nothing to sell here. */
 export default async function FeaturedProducts({
   collections,
-  region,
+  countryCode,
 }: {
   collections: HttpTypes.StoreCollection[]
-  region: HttpTypes.StoreRegion
+  countryCode: string
 }) {
-  return collections.map((collection) => (
-    <li key={collection.id}>
-      <ProductRail collection={collection} region={region} />
-    </li>
-  ))
+  const rails = await Promise.all(
+    collections.map(async (collection) => {
+      const { response } = await listProducts({
+        countryCode,
+        queryParams: { collection_id: [collection.id], limit: RAIL_LIMIT },
+      })
+      return { collection, products: response.products }
+    })
+  )
+
+  return rails
+    .filter(({ products }) => products.length > 0)
+    .map(({ collection, products }) => (
+      <ProductRail
+        key={collection.id}
+        id={`collection-${collection.handle}`}
+        title={collection.title}
+        products={products}
+        viewAllPath={`/collections/${collection.handle}`}
+      />
+    ))
 }
