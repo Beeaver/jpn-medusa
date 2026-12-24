@@ -26,8 +26,10 @@ import {
   buildFormFields,
   checkStatus,
   EsewaOptions,
+  findPaidTransaction,
   formatAmount,
   mapStatus,
+  MAX_PREVIOUS_TRANSACTIONS,
   newTransactionUuid,
   resolveOptions,
   ResolvedEsewaOptions,
@@ -71,7 +73,6 @@ class EsewaProviderService extends AbstractPaymentProvider<EsewaOptions> {
     previous: Record<string, unknown> = {}
   ): Record<string, unknown> {
     const totalAmount = formatAmount(amount)
-    const transactionUuid = newTransactionUuid()
     const cartId =
       typeof previous.cart_id === "string" ? previous.cart_id : undefined
     const channel =
@@ -79,10 +80,38 @@ class EsewaProviderService extends AbstractPaymentProvider<EsewaOptions> {
         ? previous.channel
         : undefined
 
+    const hasTransaction =
+      typeof previous.transaction_uuid === "string" &&
+      typeof previous.total_amount === "string"
+
+    // Same amount: keep the transaction, so a payment already under way on
+    // eSewa still matches this session.
+    const keep = hasTransaction && previous.total_amount === totalAmount
+    const transactionUuid = keep
+      ? (previous.transaction_uuid as string)
+      : newTransactionUuid()
+
+    // New amount: a new signed transaction, but remember the old one, which
+    // the customer may still pay.
+    const earlier = Array.isArray(previous.previous_transactions)
+      ? (previous.previous_transactions as unknown[])
+      : []
+    const previousTransactions =
+      hasTransaction && !keep
+        ? [
+            {
+              transaction_uuid: previous.transaction_uuid,
+              total_amount: previous.total_amount,
+            },
+            ...earlier,
+          ].slice(0, MAX_PREVIOUS_TRANSACTIONS)
+        : earlier
+
     return {
       ...previous,
       transaction_uuid: transactionUuid,
       total_amount: totalAmount,
+      previous_transactions: previousTransactions,
       product_code: this.options_.productCode,
       environment: this.options_.environment,
       form_url: this.options_.formUrl,
@@ -123,29 +152,58 @@ class EsewaProviderService extends AbstractPaymentProvider<EsewaOptions> {
   }
 
   async updatePayment(input: UpdatePaymentInput): Promise<UpdatePaymentOutput> {
-    // A new amount needs a new signature and a fresh transaction_uuid.
+    // Keeps the transaction when the amount is unchanged; see session().
     return { data: this.session(input.amount, input.data ?? {}), status: "pending" }
   }
 
   async authorizePayment(
     input: AuthorizePaymentInput
   ): Promise<AuthorizePaymentOutput> {
-    const { transactionUuid, totalAmount } = this.requireTransaction(input.data)
-    const result = await checkStatus(this.options_, totalAmount, transactionUuid)
-    const status = mapStatus(result.status)
+    const data = input.data ?? {}
+    this.requireTransaction(data)
+    const found = await findPaidTransaction(this.options_, data)
 
-    if (status !== "captured") {
+    if (found.kind === "unpaid") {
       this.logger_.warn(
-        `eSewa: transaction ${transactionUuid} is ${result.status ?? "unknown"}`
+        `eSewa: transaction ${String(data.transaction_uuid)} is ${
+          found.response.status ?? "unknown"
+        }`
+      )
+      return {
+        status: mapStatus(found.response.status),
+        data: { ...data, esewa_status: found.response.status },
+      }
+    }
+
+    const paid = {
+      esewa_status: found.response.status,
+      esewa_ref_id: found.response.ref_id ?? found.response.refId ?? null,
+      paid_transaction_uuid: found.transaction.transaction_uuid,
+      paid_total_amount: found.transaction.total_amount,
+    }
+
+    if (found.kind === "underpaid") {
+      // Paid an older, lower total: no order. Staff refund it in the portal.
+      this.logger_.error(
+        `eSewa: ${found.transaction.transaction_uuid} paid ${found.transaction.total_amount}, ` +
+          `but ${String(data.total_amount)} is due; refund it in the eSewa merchant portal`
+      )
+      return { status: "error", data: { ...data, ...paid, esewa_underpaid: true } }
+    }
+
+    if (found.difference > 0) {
+      this.logger_.warn(
+        `eSewa: ${found.transaction.transaction_uuid} overpaid by ${found.difference}; ` +
+          `refund the difference in the eSewa merchant portal`
       )
     }
 
     return {
-      status,
+      status: "captured",
       data: {
-        ...input.data,
-        esewa_status: result.status,
-        esewa_ref_id: result.ref_id ?? result.refId ?? null,
+        ...data,
+        ...paid,
+        ...(found.difference > 0 ? { esewa_overpaid: found.difference } : {}),
       },
     }
   }
@@ -153,13 +211,17 @@ class EsewaProviderService extends AbstractPaymentProvider<EsewaOptions> {
   async getPaymentStatus(
     input: GetPaymentStatusInput
   ): Promise<GetPaymentStatusOutput> {
-    const { transactionUuid, totalAmount } = this.requireTransaction(input.data)
-    const result = await checkStatus(this.options_, totalAmount, transactionUuid)
+    const data = input.data ?? {}
+    this.requireTransaction(data)
+    const found = await findPaidTransaction(this.options_, data)
+    const status =
+      found.kind === "paid"
+        ? "captured"
+        : found.kind === "underpaid"
+          ? "error"
+          : mapStatus(found.response.status)
 
-    return {
-      status: mapStatus(result.status),
-      data: { ...input.data, esewa_status: result.status },
-    }
+    return { status, data: { ...data, esewa_status: found.response.status } }
   }
 
   async retrievePayment(
