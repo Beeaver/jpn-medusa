@@ -30,7 +30,7 @@ export const ESEWA_TEST_SECRET_KEY = "8gBm/:&EnhH.1/q"
 const URLS: Record<EsewaEnvironment, { form: string; status: string }> = {
   test: {
     form: "https://rc-epay.esewa.com.np/api/epay/main/v2/form",
-    status: "https://uat.esewa.com.np/api/epay/transaction/status/",
+    status: "https://rc.esewa.com.np/api/epay/transaction/status/",
   },
   live: {
     form: "https://epay.esewa.com.np/api/epay/main/v2/form",
