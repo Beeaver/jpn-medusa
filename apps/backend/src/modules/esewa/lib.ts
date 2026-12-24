@@ -240,3 +240,103 @@ export async function checkStatus(
 
   return body
 }
+
+export type EsewaTransaction = {
+  transaction_uuid: string
+  total_amount: string
+}
+
+/** Earlier transactions kept on a session, newest first. */
+export const MAX_PREVIOUS_TRANSACTIONS = 10
+
+/**
+ * Every transaction a session has started, current first. A customer can
+ * still be paying an earlier one when the cart total changes, so all of them
+ * are checked before deciding the payment did not happen.
+ */
+export function sessionTransactions(
+  data: Record<string, unknown> = {}
+): EsewaTransaction[] {
+  const list: EsewaTransaction[] = []
+  const add = (t: unknown) => {
+    const tx = t as Partial<EsewaTransaction> | undefined
+    if (
+      typeof tx?.transaction_uuid === "string" &&
+      typeof tx?.total_amount === "string" &&
+      !list.some((l) => l.transaction_uuid === tx.transaction_uuid)
+    ) {
+      list.push({
+        transaction_uuid: tx.transaction_uuid,
+        total_amount: tx.total_amount,
+      })
+    }
+  }
+
+  add(data)
+  if (Array.isArray(data.previous_transactions)) {
+    data.previous_transactions.forEach(add)
+  }
+
+  return list
+}
+
+export type PaidLookup =
+  | {
+      kind: "paid"
+      transaction: EsewaTransaction
+      response: EsewaStatusResponse
+      /** Paid amount minus the amount now due; positive means overpaid. */
+      difference: number
+    }
+  | { kind: "underpaid"; transaction: EsewaTransaction; response: EsewaStatusResponse }
+  | { kind: "unpaid"; response: EsewaStatusResponse }
+
+/**
+ * Checks the session's transactions against eSewa's status API and returns
+ * the first one eSewa reports COMPLETE. A failed status call for the current
+ * transaction is thrown, so a network error is never read as "not paid".
+ */
+export async function findPaidTransaction(
+  options: ResolvedEsewaOptions,
+  data: Record<string, unknown>,
+  fetchImpl: typeof fetch = fetch
+): Promise<PaidLookup> {
+  const transactions = sessionTransactions(data)
+
+  if (!transactions.length) {
+    throw new Error("eSewa: payment session has no transaction")
+  }
+
+  const due = Number(transactions[0].total_amount)
+  let current: EsewaStatusResponse | undefined
+
+  for (const [i, tx] of transactions.entries()) {
+    let response: EsewaStatusResponse
+    try {
+      response = await checkStatus(
+        options,
+        tx.total_amount,
+        tx.transaction_uuid,
+        fetchImpl
+      )
+    } catch (e) {
+      if (i === 0) {
+        throw e
+      }
+      continue
+    }
+
+    if (i === 0) {
+      current = response
+    }
+
+    if (response.status === "COMPLETE") {
+      const difference = Number(tx.total_amount) - due
+      return difference < 0
+        ? { kind: "underpaid", transaction: tx, response }
+        : { kind: "paid", transaction: tx, response, difference }
+    }
+  }
+
+  return { kind: "unpaid", response: current as EsewaStatusResponse }
+}

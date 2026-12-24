@@ -69,6 +69,18 @@ channel.
 4. Completing the cart calls eSewa's status API, and the order is created only
    when eSewa reports `COMPLETE`.
 
+eSewa sends no webhook, so a customer who pays and closes the tab never comes
+back to step 3. The worker runs `reconcile-esewa-payments` every 10 minutes.
+It finds open carts with a pending eSewa session that haven't changed for 5
+minutes, from the last 48 hours. It asks eSewa about them and completes the
+carts eSewa reports as paid.
+
+If the cart total changes after the form is posted, the session gets a new
+transaction. It also keeps the earlier ones, so a payment already under way is
+still found. If an earlier, lower total was paid, no order is placed and the
+logs say to refund it. If an earlier, higher total was paid, the order is
+placed and the logs note the overpayment.
+
 eSewa has no refund API. Refunds made in the admin are only recorded, so finish
 each one in the eSewa merchant portal.
 
