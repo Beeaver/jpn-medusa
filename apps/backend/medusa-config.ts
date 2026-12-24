@@ -119,6 +119,17 @@ module.exports = defineConfig({
     fileModule,
     { resolve: "./src/modules/staff-access" },
     {
+      // Email and password sign-in that also accepts passwords from Saleor.
+      resolve: "@medusajs/medusa/auth",
+      options: {
+        providers: [
+          { resolve: "./src/modules/emailpass-legacy", id: "emailpass" },
+        ],
+      },
+    },
+    // Temporary: Saleor import page (see README, "Saleor migration").
+    { resolve: "./src/modules/saleor-migration" },
+    {
       resolve: "@medusajs/medusa/payment",
       options: {
         providers: [

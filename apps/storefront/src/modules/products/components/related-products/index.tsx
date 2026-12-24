@@ -1,3 +1,4 @@
+import { COLLECTION_TAG_PREFIX } from "@lib/constants"
 import { listProducts } from "@lib/data/products"
 import { HttpTypes } from "@medusajs/types"
 import ProductRail from "@modules/products/components/product-rail"
@@ -16,8 +17,12 @@ export default async function RelatedProducts({
   if (product.collection_id) {
     queryParams.collection_id = [product.collection_id]
   }
-  if (product.tags?.length) {
-    queryParams.tag_id = product.tags.map((t) => t.id).filter(Boolean)
+  // Collections are matched above. Their tags say nothing about the product.
+  const tags = product.tags?.filter(
+    (tag) => !tag.value.startsWith(COLLECTION_TAG_PREFIX)
+  )
+  if (tags?.length) {
+    queryParams.tag_id = tags.map((tag) => tag.id)
   }
 
   const products = await listProducts({ queryParams, countryCode }).then(

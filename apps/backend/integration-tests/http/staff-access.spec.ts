@@ -270,7 +270,7 @@ medusaIntegrationTestRunner({
           sales_channel_ids: [],
         }
         expect(await status(api.post("/admin/staff-access", body, limited))).toBe(403)
-        for (const path of ["staff-access", "invites", "api-keys", "workflows-executions"]) {
+        for (const path of ["staff-access", "invites", "api-keys", "workflows-executions", "saleor-migration/overview"]) {
           expect(await status(api.get(`/admin/${path}`, limited))).toBe(403)
         }
         const me = await api.get("/admin/staff-access/me", limited)

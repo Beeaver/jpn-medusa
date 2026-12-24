@@ -1,3 +1,4 @@
+import { getCollectionFilters } from "@lib/data/collections"
 import { Suspense } from "react"
 
 import SkeletonProductGrid from "@modules/skeletons/templates/skeleton-product-grid"
@@ -7,7 +8,7 @@ import PaginatedProducts from "@modules/store/templates/paginated-products"
 import { HttpTypes } from "@medusajs/types"
 import { OptionValueIds } from "@lib/util/product-option-filters"
 
-export default function CollectionTemplate({
+export default async function CollectionTemplate({
   sortBy,
   collection,
   page,
@@ -22,6 +23,7 @@ export default function CollectionTemplate({
 }) {
   const pageNumber = page ? parseInt(page) : 1
   const sort = sortBy || "created_at"
+  const filters = await getCollectionFilters(collection)
 
   return (
     <div className="flex flex-col small:flex-row small:items-start py-6 content-container">
@@ -31,16 +33,12 @@ export default function CollectionTemplate({
           <h1>{collection.title}</h1>
         </div>
         <Suspense
-          fallback={
-            <SkeletonProductGrid
-              numberOfProducts={collection.products?.length}
-            />
-          }
+          fallback={<SkeletonProductGrid />}
         >
           <PaginatedProducts
             sortBy={sort}
             page={pageNumber}
-            collectionId={collection.id}
+            filters={filters}
             countryCode={countryCode}
             optionValueIds={optionValueIds}
           />

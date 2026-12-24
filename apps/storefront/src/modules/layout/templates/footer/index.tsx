@@ -1,4 +1,4 @@
-import { listCategories } from "@lib/data/categories";
+import { listTopCategories } from "@lib/data/categories";
 import { listCollections } from "@lib/data/collections";
 import { getSiteContent } from "@lib/site-content";
 import { Text, clx } from "@modules/common/components/ui";
@@ -8,9 +8,9 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 export default async function Footer({ channel }: { channel: string }) {
   const { phone, whatsapp, locations, socials } = getSiteContent(channel);
   const { collections } = await listCollections({
-    fields: "*products",
+    fields: "id,handle,title",
   });
-  const productCategories = await listCategories();
+  const productCategories = await listTopCategories();
 
   return (
     <footer className="border-t border-border w-full">
@@ -73,10 +73,6 @@ export default async function Footer({ channel }: { channel: string }) {
                   data-testid="footer-categories"
                 >
                   {productCategories?.slice(0, 6).map((c) => {
-                    if (c.parent_category) {
-                      return;
-                    }
-
                     const children =
                       c.category_children?.map((child) => ({
                         name: child.name,

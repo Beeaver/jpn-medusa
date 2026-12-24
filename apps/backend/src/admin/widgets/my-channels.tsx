@@ -3,14 +3,15 @@ import { Text } from "@medusajs/ui"
 import { useEffect } from "react"
 import { useMyAccess } from "../lib/staff-access"
 
-/** Settings pages the API refuses to limited staff. Hiding is only tidiness. */
+/** Pages the API refuses to limited staff. Hiding is only tidiness. */
 const OWNER_PAGES = [
-  "users",
-  "publishable-api-keys",
-  "secret-api-keys",
-  "workflows",
-  "audit-logs",
-  "staff-access",
+  "saleor-migration",
+  "settings/users",
+  "settings/publishable-api-keys",
+  "settings/secret-api-keys",
+  "settings/workflows",
+  "settings/audit-logs",
+  "settings/staff-access",
 ]
 const STYLE_ID = "staff-access-hidden-pages"
 
@@ -26,7 +27,7 @@ const MyChannels = () => {
       const style = document.createElement("style")
       style.id = STYLE_ID
       style.textContent = `${OWNER_PAGES.map(
-        (page) => `aside a[href$="/settings/${page}"]`
+        (page) => `aside a[href$="/${page}"]`
       ).join(",")}{display:none}`
       document.head.append(style)
     }
