@@ -44,6 +44,10 @@ const nextConfig = {
     // resized copy is kept for a month; a new photo gets a new address.
     minimumCacheTTL: 60 * 60 * 24 * 30,
     remotePatterns: [
+      // The logo: the header package takes full addresses only.
+      ...(process.env.NEXT_PUBLIC_BASE_URL
+        ? [new URL("/logo.png", process.env.NEXT_PUBLIC_BASE_URL)]
+        : []),
       // Photos stored by Medusa itself.
       ...(process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
         ? [new URL("/static/**", process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL)]
