@@ -1,6 +1,7 @@
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { resolveTargets, StepContext } from "../context"
-import { planFulfillments, planPayments } from "../order-history"
+import { providerIdOf } from "../../../modules/saleor-payments/methods"
+import { methodOf, planFulfillments, planPayments } from "../order-history"
 import { chunk, fingerprint, handleFromSlug, isListed } from "../transform"
 import { Check, EntryKind } from "../types"
 import { resolveLocations } from "./channels"
@@ -27,12 +28,19 @@ async function compareOrderHistory(
   const entries = await store.load("order")
   const expected = { paid: 0, amount: 0, fulfillments: 0 }
   const actual = { paid: 0, amount: 0, fulfillments: 0 }
+  const expectedMethods = new Map<string, number>()
+  const actualMethods = new Map<string, number>()
+  const count = (methods: Map<string, number>, provider: string, by = 1) =>
+    methods.set(provider, (methods.get(provider) ?? 0) + by)
   const ids = await source.orderIds(ordersSince(settings.orderMonths), settings.channels)
   for (const batch of chunk(ids, 500)) {
     const history = await source.orderHistory(batch)
     for (const order of await source.orders(batch)) {
       const found = history.get(order.id)!
       const payments = planPayments(order, found)
+      payments?.payments.forEach((p) =>
+        count(expectedMethods, providerIdOf(methodOf(p, found.details).method))
+      )
       expected.paid += payments ? 1 : 0
       expected.amount += payments ? payments.captured - payments.refunded : 0
       expected.fulfillments += planFulfillments(order, found).fulfillments.length
@@ -48,6 +56,14 @@ async function compareOrderHistory(
         pg.raw("count(DISTINCT l.order_id)::int AS paid"),
         pg.raw("coalesce(sum(c.captured_amount - coalesce(c.refunded_amount, 0)), 0) AS amount")
       )
+    const methods: { provider_id: string; n: number }[] = await pg("payment as p")
+      .join("order_payment_collection as l", "l.payment_collection_id", "p.payment_collection_id")
+      .whereIn("l.order_id", orderIds)
+      .whereNull("l.deleted_at")
+      .whereNull("p.deleted_at")
+      .groupBy("p.provider_id")
+      .select("p.provider_id", pg.raw("count(*)::int AS n"))
+    methods.forEach((m) => count(actualMethods, m.provider_id, m.n))
     const [parcels] = await pg("order_fulfillment as l")
       .join("fulfillment as f", "f.id", "l.fulfillment_id")
       .whereIn("l.order_id", orderIds)
@@ -60,6 +76,12 @@ async function compareOrderHistory(
   }
   compare("Orders with a payment", expected.paid, actual.paid)
   compare("Money received, less refunds", expected.amount.toFixed(2), actual.amount.toFixed(2))
+  const listed = (methods: Map<string, number>) =>
+    [...methods]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([provider, n]) => `${provider.split("_")[1]} ${n}`)
+      .join(", ") || "none"
+  compare("Payments by method", listed(expectedMethods), listed(actualMethods))
   compare("Fulfillments", expected.fulfillments, actual.fulfillments)
 }
 

@@ -1,9 +1,10 @@
 import { ContainerRegistrationKeys, generateEntityId } from "@medusajs/framework/utils"
+import { providerIdOf } from "../../../modules/saleor-payments/methods"
 import { StepContext } from "../context"
 import {
   FulfillmentsPlan,
   PaymentPlan,
-  paymentMethodName,
+  methodOf,
   planFulfillments,
   planPayments,
   readableDetails,
@@ -12,11 +13,10 @@ import type { SaleorOrder } from "../source"
 import { chunk, fingerprint } from "../transform"
 import { resolveLocations } from "./channels"
 
-/** Medusa's manual provider: a refund on it is only recorded, no money moves. */
-const PAYMENT_PROVIDER = "pp_system_default"
+const REFUND_NOTE = "Refunded in Saleor"
 const FULFILLMENT_PROVIDER = "manual_manual"
 /** Raise it when the rows below change, so the next run writes them again. */
-const VERSION = 1
+const VERSION = 2
 
 type Line = { id: string; saleorId: string }
 type Job = {
@@ -25,7 +25,7 @@ type Job = {
   hash: string
   payments: PaymentPlan | undefined
   fulfillments: FulfillmentsPlan
-  details: Record<string, string>
+  details: Record<string, unknown> | null
 }
 type Rows = Record<string, Record<string, any>[]>
 
@@ -50,7 +50,7 @@ const money = (column: string, value: number) => ({
 
 const dated = (at: Date) => ({ created_at: at, updated_at: at })
 
-function paymentRows(rows: Rows, { order, medusaId }: Job, plan: PaymentPlan): void {
+function paymentRows(rows: Rows, { order, medusaId, details }: Job, plan: PaymentPlan): void {
   const currency_code = order.currency
   const collection = generateEntityId(undefined, "pay_col")
   const first = plan.payments[0].createdAt
@@ -74,9 +74,10 @@ function paymentRows(rows: Rows, { order, medusaId }: Job, plan: PaymentPlan): v
   for (const p of plan.payments) {
     const session = generateEntityId(undefined, "payses")
     const payment = generateEntityId(undefined, "pay")
+    const { method, label } = methodOf(p, details)
     const common = {
       currency_code,
-      provider_id: PAYMENT_PROVIDER,
+      provider_id: providerIdOf(method),
       payment_collection_id: collection,
       ...money("amount", p.captured),
       ...dated(p.createdAt),
@@ -96,7 +97,7 @@ function paymentRows(rows: Rows, { order, medusaId }: Job, plan: PaymentPlan): v
       data: "{}",
       metadata: JSON.stringify({
         saleor_id: p.id,
-        saleor_method: paymentMethodName(p.gateway, p.methodType),
+        saleor_method: label,
         saleor_gateway: p.gateway || null,
         saleor_reference: p.reference,
         saleor_status: p.status,
@@ -114,7 +115,7 @@ function paymentRows(rows: Rows, { order, medusaId }: Job, plan: PaymentPlan): v
         id: generateEntityId(undefined, "ref"),
         payment_id: payment,
         status: "succeeded",
-        note: "Refunded in Saleor",
+        note: REFUND_NOTE,
         ...money("amount", refund.amount),
         ...dated(refund.createdAt),
       })
@@ -183,6 +184,16 @@ function fulfillmentRows(
   }
 }
 
+/** What the order itself says about its payment. */
+function orderNotes({ details, payments }: Job): Record<string, unknown> {
+  const readable = readableDetails(details)
+  const methods = new Set(payments?.payments.map((p) => methodOf(p, details).label))
+  return {
+    ...(Object.keys(readable).length ? { saleor_details: readable } : {}),
+    ...(methods.size ? { saleor_payment_method: [...methods].join(", ") } : {}),
+  }
+}
+
 /** Deletes what this import wrote before for these orders, and only that. */
 export async function removeOrderHistory(trx: any, orderIds: string[]): Promise<void> {
   const linked = (link: string, table: string, key: string): Promise<string[]> =>
@@ -210,7 +221,7 @@ export async function removeOrderHistory(trx: any, orderIds: string[]): Promise<
   }
 }
 
-/** Orders that got a payment or fulfillment in Medusa itself. */
+/** Orders that got a payment, refund or fulfillment in Medusa itself. */
 async function changedInMedusa(pg: any, orderIds: string[]): Promise<Set<string>> {
   const own = (link: string, table: string, key: string): Promise<string[]> =>
     pg(link)
@@ -220,7 +231,16 @@ async function changedInMedusa(pg: any, orderIds: string[]): Promise<Set<string>
       .whereNull(`${table}.deleted_at`)
       .whereRaw(`${table}.metadata->>'saleor_id' IS NULL`)
       .pluck(`${link}.order_id`)
+  const refunded: string[] = await pg("order_payment_collection as l")
+    .join("payment as p", "p.payment_collection_id", "l.payment_collection_id")
+    .join("refund as r", "r.payment_id", "p.id")
+    .whereIn("l.order_id", orderIds)
+    .whereNull("l.deleted_at")
+    .whereNull("r.deleted_at")
+    .whereRaw("r.note IS DISTINCT FROM ?", [REFUND_NOTE])
+    .pluck("l.order_id")
   return new Set([
+    ...refunded,
     ...(await own("order_payment_collection", "payment_collection", "payment_collection_id")),
     ...(await own("order_fulfillment", "fulfillment", "fulfillment_id")),
   ])
@@ -315,10 +335,8 @@ export async function orderHistoryWriter(ctx: StepContext) {
         await trx("order")
           .where({ id: job.medusaId })
           .update({
-            metadata: trx.raw("(metadata - 'saleor_details') || ?::jsonb", [
-              JSON.stringify(
-                Object.keys(job.details).length ? { saleor_details: job.details } : {}
-              ),
+            metadata: trx.raw("(metadata - 'saleor_details' - 'saleor_payment_method') || ?::jsonb", [
+              JSON.stringify(orderNotes(job)),
             ]),
           })
       }
@@ -361,7 +379,7 @@ export async function orderHistoryWriter(ctx: StepContext) {
           hash,
           payments,
           fulfillments,
-          details: readableDetails(found.details),
+          details: found.details,
         })
       }
     }
@@ -374,7 +392,7 @@ export async function orderHistoryWriter(ctx: StepContext) {
     const ready = jobs.filter((job) => {
       if (touched.has(job.medusaId)) {
         report.warn(
-          "It got a payment or fulfillment in Medusa, so the ones from Saleor were not added.",
+          "It got a payment, refund or fulfillment in Medusa, so the ones from Saleor were not updated.",
           `Order ${job.order.number}`
         )
         return false

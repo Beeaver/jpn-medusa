@@ -129,6 +129,8 @@ module.exports = defineConfig({
     },
     // Temporary: Saleor import page (see README, "Saleor migration").
     { resolve: "./src/modules/saleor-migration" },
+    // Stays: what Saleor knew and Medusa has no place for.
+    { resolve: "./src/modules/saleor-archive" },
     {
       resolve: "@medusajs/medusa/payment",
       options: {
@@ -143,6 +145,8 @@ module.exports = defineConfig({
               storefrontUrl: process.env.STOREFRONT_URL,
             },
           },
+          // Stays: names how orders imported from Saleor were paid.
+          { resolve: "./src/modules/saleor-payments", id: "saleor" },
         ],
       },
     },

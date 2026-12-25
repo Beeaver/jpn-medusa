@@ -69,7 +69,13 @@ const STEPS: { name: StepName; title: string; about: string }[] = [
   {
     name: "orders",
     title: "Orders",
-    about: "Orders with their channel, payments and fulfillments. Sends no emails, moves no money and doesn't change stock",
+    about: "Orders with their channel, payment methods, payments and fulfillments. Sends no emails, moves no money and doesn't change stock",
+  },
+  {
+    name: "archive",
+    title: "Everything else",
+    about:
+      "Order timelines, payment attempts, product attributes, vouchers and all other Saleor data, without passwords and keys. See Saleor archive in the menu",
   },
   { name: "verify", title: "Check", about: "Compares Saleor and Medusa" },
 ]

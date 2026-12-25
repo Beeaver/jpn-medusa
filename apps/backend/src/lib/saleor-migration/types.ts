@@ -7,6 +7,7 @@ export const STEPS = [
   "images",
   "customers",
   "orders",
+  "archive",
   "verify",
 ] as const
 

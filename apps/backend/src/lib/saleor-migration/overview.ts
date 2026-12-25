@@ -112,9 +112,12 @@ export async function buildOverview(
     methods.set(name, (methods.get(name) ?? 0) + payments)
   }
 
+  const plugins = await source.paymentPlugins()
+
   const notes = [
+    plugins.length > 0 && `Payment plugins switched on in Saleor: ${plugins.join(", ")}.`,
     methods.size > 0 &&
-      `Payments in Saleor, by method: ${[...methods].map(([name, n]) => `${name} (${n})`).join(", ")}.`,
+      `Payments in Saleor, by gateway: ${[...methods].map(([name, n]) => `${name} (${n})`).join(", ")}.`,
     hidden && `${hidden} products aren't published in the chosen channels. They come over as drafts.`,
     notForSale &&
       `${notForSale} published products aren't available for purchase in Saleor. Medusa has no such setting, so customers could buy them if they have stock.`,
@@ -123,8 +126,8 @@ export async function buildOverview(
     onSale &&
       `${onSale} sizes have a sale price in Saleor. Only the regular price is imported.`,
     duplicates && `${duplicates} SKUs are used more than once. They get a number at the end.`,
-    vouchers && `${vouchers} vouchers are active in Saleor. They aren't imported.`,
-    giftCards && `${giftCards} gift cards still have money on them. They aren't imported.`,
+    vouchers && `${vouchers} vouchers are active in Saleor. They are only kept in the archive.`,
+    giftCards && `${giftCards} gift cards still have money on them. They are only kept in the archive.`,
   ].filter((n): n is string => !!n)
 
   return {
@@ -175,7 +178,7 @@ export async function defaultSettings(
     channels: (await source.channels()).filter((c) => c.isActive).map((c) => c.slug),
     warehouses: Object.fromEntries(warehouses.map((w) => [w.id, guess(w)])),
     mediaBaseUrl: await findMediaBase(source),
-    orderMonths: 12,
+    orderMonths: 240,
   }
 }
 
