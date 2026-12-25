@@ -16,6 +16,7 @@ export default function ProductPreview({ card }: { card: ProductCard }) {
       <Tile4
         locale={getChannelLocale(countryCode)}
         title={card.title}
+        imageSizes="(min-width: 1024px) 22vw, (min-width: 768px) 30vw, 46vw"
         image={card.image ? toMedia(card.image, card.title) : null}
         buttons={[
           { label: card.title, path },

@@ -3,6 +3,7 @@ import {
   CatalogueItem,
   FacetKey,
   getFacets,
+  getPriceRange,
   parseFilters,
   parsePage,
   parseSort,
@@ -11,13 +12,16 @@ import {
   sortItems,
 } from "@lib/catalogue/filters"
 import { readSizes, readTitle, tidyName } from "@lib/catalogue/attributes"
+import { channelHeaders } from "@lib/channels"
+import { sdk } from "@lib/config"
 import { COLLECTION_TAG_PREFIX } from "@lib/constants"
 import { toProductCard } from "@lib/util/product-card"
+import { shared } from "@lib/util/shared-cache"
 import { isVariantInStock } from "@lib/util/xsite"
 import { HttpTypes } from "@medusajs/types"
 import { cache } from "react"
 import { listCategoryTree } from "./categories"
-import { listProducts } from "./products"
+import { getRegion } from "./regions"
 
 export const PRODUCTS_PER_PAGE = 12
 
@@ -58,58 +62,80 @@ const getSizes = (variants: HttpTypes.StoreProductVariant[]) => {
   return { size: unique("size"), shoe: unique("shoe"), kids: unique("kids") }
 }
 
+/** With the prices everyone sees: a card has no price of a signed-in customer. */
+const fetchProducts = (
+  countryCode: string,
+  query: Record<string, unknown>
+): Promise<HttpTypes.StoreProductListResponse> =>
+  sdk.client.fetch("/store/products", {
+    query: { ...query, limit: FETCH_SIZE, order: "id", fields: FIELDS },
+    headers: channelHeaders(countryCode),
+    cache: "no-store",
+  })
+
+const loadCatalogue = async (
+  countryCode: string,
+  regionId: string,
+  categories: Awaited<ReturnType<typeof listCategoryTree>>,
+  query?: string
+): Promise<CatalogueItem[]> => {
+  const fetchPage = (page: number) =>
+    fetchProducts(countryCode, {
+      region_id: regionId,
+      offset: page * FETCH_SIZE,
+      ...(query ? { q: query } : {}),
+    })
+
+  const first = await fetchPage(0)
+  const rest = await Promise.all(
+    Array.from(
+      { length: Math.max(Math.ceil(first.count / FETCH_SIZE) - 1, 0) },
+      (_, i) => fetchPage(i + 1)
+    )
+  )
+  const products = [first, ...rest].flatMap((page) => page.products)
+
+  // A product added while the pages load could be on two of them.
+  return Array.from(new Map(products.map((p) => [p.id, p])).values()).flatMap(
+    (product) => {
+      const card = toProductCard(product)
+
+      // Without a price here, it is not sold in this store.
+      return card
+        ? {
+            card,
+            createdAt: new Date(product.created_at ?? 0).getTime(),
+            collectionId: product.collection_id ?? null,
+            tags: product.tags?.map(({ value }) => value) ?? [],
+            facets: {
+              category: categories.withParents(
+                product.categories?.map(({ id }) => id) ?? []
+              ),
+              ...readTitle(product.title),
+              ...getSizes(product.variants ?? []),
+            },
+          }
+        : []
+    }
+  )
+}
+
 /**
  * Every product sold in a channel, with only what listings and filters need.
  * The Store API can't sort by price or filter by stock, price or club.
  */
 const listCatalogue = cache(
   async (countryCode: string, query?: string): Promise<CatalogueItem[]> => {
-    const fetchPage = (pageParam: number) =>
-      listProducts({
-        pageParam,
-        countryCode,
-        queryParams: {
-          ...(query ? { q: query } : {}),
-          limit: FETCH_SIZE,
-          order: "id",
-          fields: FIELDS,
-        },
-      }).then(({ response }) => response)
-
-    const [categories, first] = await Promise.all([
+    const [region, categories] = await Promise.all([
+      getRegion(countryCode),
       listCategoryTree(),
-      fetchPage(1),
     ])
-    const rest = await Promise.all(
-      Array.from(
-        { length: Math.max(Math.ceil(first.count / FETCH_SIZE) - 1, 0) },
-        (_, i) => fetchPage(i + 2)
-      )
-    )
-    const products = [first, ...rest].flatMap((page) => page.products)
+    if (!region) return []
 
-    // A product added while the pages load could be on two of them.
-    return Array.from(new Map(products.map((p) => [p.id, p])).values()).flatMap(
-      (product) => {
-        const card = toProductCard(product)
-
-        // Without a price here, it is not sold in this store.
-        return card
-          ? {
-              card,
-              createdAt: new Date(product.created_at ?? 0).getTime(),
-              collectionId: product.collection_id ?? null,
-              tags: product.tags?.map(({ value }) => value) ?? [],
-              facets: {
-                category: categories.withParents(
-                  product.categories?.map(({ id }) => id) ?? []
-                ),
-                ...readTitle(product.title),
-                ...getSizes(product.variants ?? []),
-              },
-            }
-          : []
-      }
+    return shared(
+      `catalogue ${JSON.stringify([countryCode, query?.toLowerCase()])}`,
+      { seconds: 60, max: 100 },
+      () => loadCatalogue(countryCode, region.id, categories, query)
     )
   }
 )
@@ -167,10 +193,8 @@ export async function getListing(scope: CatalogueScope, params: SearchParams) {
     count: matches.length,
     total: items.length,
     currency: items[0]?.card.currency ?? "",
+    priceRange: getPriceRange(items),
     facets: getFacets(items, filters, labels),
-    inStockCount: applyFilters(items, filters, "stock").filter(
-      ({ card }) => !card.soldOut
-    ).length,
   }
 }
 

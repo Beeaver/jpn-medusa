@@ -1,5 +1,3 @@
-const path = require("path")
-
 const checkEnvVariables = require("./check-env-variables")
 
 checkEnvVariables()
@@ -27,17 +25,6 @@ const nextConfig = {
   },
   typescript: {
     ignoreBuildErrors: true,
-  },
-  webpack: (config) => {
-    // On the server, atom-cart-line resolves to a build that loads its
-    // dependencies with createRequire at runtime. The standalone output doesn't
-    // include those, so checkout fails in Docker. Its default build has regular
-    // imports, which end up in the bundle.
-    config.resolve.alias["@xsite/atom-cart-line$"] = path.join(
-      __dirname,
-      "node_modules/@xsite/atom-cart-line/dist/index.js"
-    )
-    return config
   },
   images: {
     // Product photos are uploaded at full size, some of them several MB. A

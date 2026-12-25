@@ -6,6 +6,7 @@ import { getBaseURL } from "@lib/util/env"
 import { StoreCartShippingOption } from "@medusajs/types"
 import PageTransition from "@modules/common/components/motion/page-transition"
 import CartMismatchBanner from "@modules/layout/components/cart-mismatch-banner"
+import QuickAccess from "@modules/layout/components/quick-access"
 import Footer from "@modules/layout/templates/footer"
 import Nav from "@modules/layout/templates/nav"
 import FreeShippingPriceNudge from "@modules/shipping/components/free-shipping-price-nudge"
@@ -45,6 +46,11 @@ export default async function PageLayout(props: {
       )}
       <PageTransition>{props.children}</PageTransition>
       <Footer channel={countryCode} />
+      <QuickAccess
+        itemCount={
+          cart?.items?.reduce((count, item) => count + item.quantity, 0) ?? 0
+        }
+      />
     </>
   )
 }

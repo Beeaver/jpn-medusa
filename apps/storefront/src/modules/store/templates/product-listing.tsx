@@ -46,7 +46,7 @@ export default async function ProductListing({
       filters={{
         facets: listing.facets,
         currency: listing.currency,
-        inStockCount: listing.inStockCount,
+        priceRange: listing.priceRange,
       }}
     >
       {listing.cards.length ? (
