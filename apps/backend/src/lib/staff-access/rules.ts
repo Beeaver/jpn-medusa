@@ -34,6 +34,7 @@ const ALL = ["GET", "POST", "DELETE"]
 /** Shared data everybody on the staff can read, but only owners can change. */
 const READABLE = [
   "campaigns",
+  "channel-stock",
   "cloud/announcements",
   "collections",
   "currencies",

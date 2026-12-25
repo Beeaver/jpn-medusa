@@ -77,6 +77,14 @@ channel's publishable key when it lists products and creates carts, so each
 channel shows only its own products and its carts land in the right sales
 channel.
 
+### Stock by channel
+
+Inventory in the admin has a sales channel filter. With a channel chosen, the page lists
+the sizes of that channel's products and counts only stock at the locations the channel
+sells from. A location shared by two channels counts in both, because Medusa keeps stock
+per location. Limited staff can use the filter too: it is not an access limit. The code
+is in `apps/backend/src/lib/channel-stock` and `src/admin/widgets/stock-by-channel.tsx`.
+
 ## Staff access
 
 Staff can be limited to the orders of one or more channels, as in Saleor. Set it
@@ -254,7 +262,7 @@ NEXT_PUBLIC_BASE_URL=http://localhost:8000
 The store is then at http://localhost:8000/main.
 
 Run the backend's unit tests with `cd apps/backend && pnpm test:unit`. The
-integration tests cover staff access and the Saleor import, which runs against a
+integration tests cover staff access, stock by channel and the Saleor import, which runs against a
 sample Saleor database. They need Postgres and create their own databases:
 
 ```bash
