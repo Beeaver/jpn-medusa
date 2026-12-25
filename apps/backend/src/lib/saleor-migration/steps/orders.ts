@@ -3,6 +3,7 @@ import { resolveTargets, StepContext } from "../context"
 import { SaleorAddress, SaleorOrder } from "../source"
 import { chunk, fingerprint, orderStatus } from "../transform"
 import { addressFields } from "./customers"
+import { orderHistoryWriter, removeOrderHistory } from "./order-history"
 
 const BATCH = 100
 const CENT = 0.005
@@ -37,7 +38,10 @@ export function orderAmounts(order: SaleorOrder) {
   return { items, shippingDiscount, extra: difference > CENT ? difference : 0 }
 }
 
-/** Order history. Written straight to the order module: no emails, no stock changes. */
+/**
+ * Order history. Written straight to the order module: no emails, no stock
+ * changes. Payments and fulfillments follow, see ./order-history.
+ */
 export async function importOrders(ctx: StepContext): Promise<void> {
   const { container, report, settings, source, store } = ctx
   const orders = container.resolve(Modules.ORDER)
@@ -55,6 +59,8 @@ export async function importOrders(ctx: StepContext): Promise<void> {
       p.variants.map((v) => [v.id, productEntries.get(p.id)?.medusa_id] as const)
     )
   )
+
+  const writeHistory = await orderHistoryWriter(ctx)
 
   const ids = await source.orderIds(ordersSince(settings.orderMonths), settings.channels)
   report.total(ids.length)
@@ -165,6 +171,7 @@ export async function importOrders(ctx: StepContext): Promise<void> {
         saleor_id: p.source.id,
         medusa_id: p.medusa.id,
         hash: p.hash,
+        data: null,
       }))
     )
   }
@@ -194,19 +201,23 @@ export async function importOrders(ctx: StepContext): Promise<void> {
 
     await recover(batch.map((o) => o.id))
 
+    const outcome = new Map<string, "created" | "updated" | "unchanged">()
     const fresh: { source: SaleorOrder; payload: any; hash: string }[] = []
     for (const o of batch) {
       const payload = build(o, addresses)
       const hash = fingerprint(payload)
       const entry = entries.get(o.id)
       if (entry?.hash === hash) {
-        report.add("unchanged")
+        outcome.set(o.id, "unchanged")
       } else if (entry) {
         try {
           // Changed in Saleor since: replace the copy, so it exists once.
           await orders.softDeleteOrders([entry.medusa_id])
+          const replaced = entry.medusa_id
           await create([{ source: o, payload, hash }])
-          report.add("updated")
+          // Leftovers of a deleted order do no harm; failing here would bring it back.
+          await removeOrderHistory(pg, [replaced]).catch(() => {})
+          outcome.set(o.id, "updated")
         } catch (error) {
           await orders.restoreOrders([entry.medusa_id]).catch(() => {})
           report.fail(error, `Order ${o.number}`)
@@ -218,21 +229,28 @@ export async function importOrders(ctx: StepContext): Promise<void> {
     if (fresh.length) {
       try {
         await create(fresh)
-        report.add("created", fresh.length)
+        fresh.forEach((f) => outcome.set(f.source.id, "created"))
       } catch {
         await recover(fresh.map((f) => f.source.id))
         for (const item of fresh) {
           if (entries.has(item.source.id)) {
-            report.add("created")
+            outcome.set(item.source.id, "created")
             continue
           }
           try {
             await create([item])
-            report.add("created")
+            outcome.set(item.source.id, "created")
           } catch (error) {
             report.fail(error, `Order ${item.source.number}`)
           }
         }
+      }
+    }
+
+    const { changed, failed } = await writeHistory(batch.filter((o) => outcome.has(o.id)))
+    for (const [id, result] of outcome) {
+      if (!failed.has(id)) {
+        report.add(result === "unchanged" && changed.has(id) ? "updated" : result)
       }
     }
   }

@@ -1,6 +1,7 @@
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { resolveTargets, StepContext } from "../context"
-import { fingerprint, handleFromSlug, isListed } from "../transform"
+import { planFulfillments, planPayments } from "../order-history"
+import { chunk, fingerprint, handleFromSlug, isListed } from "../transform"
 import { Check, EntryKind } from "../types"
 import { resolveLocations } from "./channels"
 import { isCollectionListed } from "./catalog"
@@ -15,6 +16,51 @@ function sample<T>(items: T[], size: number): T[] {
     picked.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0])
   }
   return picked
+}
+
+/** Payments and fulfillments of all orders: how many, and how much money. */
+async function compareOrderHistory(
+  { container, settings, source, store }: StepContext,
+  compare: (label: string, expected: unknown, actual: unknown) => void
+): Promise<void> {
+  const pg: any = container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
+  const entries = await store.load("order")
+  const expected = { paid: 0, amount: 0, fulfillments: 0 }
+  const actual = { paid: 0, amount: 0, fulfillments: 0 }
+  const ids = await source.orderIds(ordersSince(settings.orderMonths), settings.channels)
+  for (const batch of chunk(ids, 500)) {
+    const history = await source.orderHistory(batch)
+    for (const order of await source.orders(batch)) {
+      const found = history.get(order.id)!
+      const payments = planPayments(order, found)
+      expected.paid += payments ? 1 : 0
+      expected.amount += payments ? payments.captured - payments.refunded : 0
+      expected.fulfillments += planFulfillments(order, found).fulfillments.length
+    }
+    const orderIds = batch.flatMap((id) => entries.get(id)?.medusa_id ?? [])
+    const [money] = await pg("order_payment_collection as l")
+      .join("payment_collection as c", "c.id", "l.payment_collection_id")
+      .whereIn("l.order_id", orderIds)
+      .whereNull("l.deleted_at")
+      .whereNull("c.deleted_at")
+      .where("c.captured_amount", ">", 0)
+      .select(
+        pg.raw("count(DISTINCT l.order_id)::int AS paid"),
+        pg.raw("coalesce(sum(c.captured_amount - coalesce(c.refunded_amount, 0)), 0) AS amount")
+      )
+    const [parcels] = await pg("order_fulfillment as l")
+      .join("fulfillment as f", "f.id", "l.fulfillment_id")
+      .whereIn("l.order_id", orderIds)
+      .whereNull("l.deleted_at")
+      .whereNull("f.deleted_at")
+      .select(pg.raw("count(*)::int AS n"))
+    actual.paid += money.paid
+    actual.amount += Number(money.amount)
+    actual.fulfillments += parcels.n
+  }
+  compare("Orders with a payment", expected.paid, actual.paid)
+  compare("Money received, less refunds", expected.amount.toFixed(2), actual.amount.toFixed(2))
+  compare("Fulfillments", expected.fulfillments, actual.fulfillments)
 }
 
 /** Compares Saleor and Medusa: counts, then random products field by field. */
@@ -58,6 +104,8 @@ export async function verify(ctx: StepContext): Promise<void> {
     await source.customerCount(),
     (await store.load("customer")).size
   )
+
+  await compareOrderHistory(ctx, compare)
 
   // Stock per variant, from the warehouses that were mapped.
   const locations = await resolveLocations(ctx)
