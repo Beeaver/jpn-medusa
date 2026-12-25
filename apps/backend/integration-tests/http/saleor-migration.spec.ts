@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { syncStoreTopology } from "../../src/lib/channels/sync"
 import { disconnect } from "../../src/lib/saleor-migration/connection"
+import { removeOrderHistory } from "../../src/lib/saleor-migration/steps/order-history"
 import { STEPS } from "../../src/lib/saleor-migration/types"
 import { SaleorFixture } from "./saleor-fixture"
 
@@ -47,7 +48,7 @@ medusaIntegrationTestRunner({
     }
     const totals = () =>
       Promise.all(
-        ["product_category", "product_collection", "product", "product_variant", "price", "inventory_item", "inventory_level", "customer", "customer_address", "provider_identity", "order", "image"].map(count)
+        ["product_category", "product_collection", "product", "product_variant", "price", "inventory_item", "inventory_level", "customer", "customer_address", "provider_identity", "order", "image", "payment_collection", "payment", "capture", "refund", "fulfillment", "fulfillment_item"].map(count)
       )
 
     // The runner restores the database after every test, and each stage of a
@@ -141,7 +142,7 @@ medusaIntegrationTestRunner({
         variant: [7, 0],
         image: [3, 0],
         customer: [4, 0],
-        order: [3, 0],
+        order: [4, 0],
       })
 
       const bad = await api.post(
@@ -234,7 +235,7 @@ medusaIntegrationTestRunner({
     stage("keeps orders with their number, date, channel, customer and total", async () => {
       const orders = await graph("order", ["*", "total", "summary.*", "items.*", "customer.email", "sales_channel.name", "shipping_methods.name"])
       const byNumber = Object.fromEntries(orders.map((o) => [o.display_id, o]))
-      expect(Object.keys(byNumber).sort()).toEqual(["5001", "5002", "5003"])
+      expect(Object.keys(byNumber).sort()).toEqual(["5001", "5002", "5003", "5005"])
       expect(byNumber[5001]).toMatchObject({
         status: "completed",
         total: 3150,
@@ -250,6 +251,72 @@ medusaIntegrationTestRunner({
       expect(byNumber[5003]).toMatchObject({ status: "canceled", total: 1750, customer_id: null, email: "guest@example.com" })
       const age = Date.now() - new Date(byNumber[5001].created_at).getTime()
       expect(Math.round(age / 86_400_000)).toBe(30)
+    })
+
+    const orderHistory = async () => {
+      const { data } = await api.get(
+        "/admin/orders?limit=50&fields=id,display_id,payment_status,fulfillment_status,metadata,*payment_collections.payments,*payment_collections.payments.refunds,*fulfillments,*fulfillments.labels,*fulfillments.items,*items.detail,summary",
+        admin
+      )
+      return Object.fromEntries(data.orders.map((o: any) => [o.display_id, o])) as Record<string, any>
+    }
+    const stock = () =>
+      graph("inventory_level", ["id", "stocked_quantity", "reserved_quantity"]).then((levels) =>
+        levels.sort((a, b) => a.id.localeCompare(b.id))
+      )
+
+    stage("shows how orders were paid and handed over", async () => {
+      const orders = await orderHistory()
+      expect(
+        Object.values(orders).map((o) => [o.display_id, o.payment_status, o.fulfillment_status])
+      ).toEqual(
+        expect.arrayContaining([
+          [5001, "captured", "shipped"],
+          [5002, "not_paid", "not_fulfilled"],
+          [5003, "refunded", "canceled"],
+          [5005, "partially_refunded", "delivered"],
+        ])
+      )
+      const [paid] = orders[5001].payment_collections[0].payments
+      expect(orders[5001].payment_collections[0].payments).toHaveLength(1)
+      expect(paid).toMatchObject({
+        amount: 3150,
+        provider_id: "pp_system_default",
+        metadata: { saleor_method: "Recorded by hand", saleor_reference: "ESW-77" },
+      })
+      expect(paid.captured_at).toBeTruthy()
+      expect(orders[5001].metadata.saleor_details).toEqual({ esewa_ref: "000AWE" })
+      expect(orders[5001].fulfillments[0].labels[0].tracking_number).toBe("TRK-1")
+      expect(orders[5001].fulfillments[0].items[0]).toMatchObject({ quantity: 2, inventory_item_id: null })
+      expect(orders[5001].items[0].detail).toMatchObject({ fulfilled_quantity: 2, shipped_quantity: 2 })
+      expect(orders[5003].payment_collections[0].payments[0].refunds.map((r: any) => r.amount)).toEqual([1750])
+      const [cash] = orders[5005].payment_collections[0].payments
+      expect([cash.amount, cash.refunds[0].amount, cash.metadata.saleor_method]).toEqual([1500, 500, "Cash"])
+      expect(orders[5005].fulfillments.map((f: any) => f.metadata.saleor_status).sort()).toEqual([
+        "fulfilled",
+        "returned",
+      ])
+      expect(orders[5005].summary).toMatchObject({ paid_total: 1000, pending_difference: 2000 })
+    })
+
+    stage("fills in payments and fulfillments on orders imported without them", async () => {
+      const [before, history, levels] = [await totals(), await orderHistory(), await stock()]
+      const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
+      await removeOrderHistory(pg, Object.values(history).map((o) => o.id))
+      await pg("order_item").update({ fulfilled_quantity: 0, raw_fulfilled_quantity: '{"value":"0"}' })
+      await pg("saleor_migration_entry").where("kind", "order").update({ data: null })
+
+      const steps = await run(["orders", "verify"])
+      expect([steps.orders.created, steps.orders.updated, steps.orders.failed]).toEqual([0, 4, 0])
+      expect(failedChecks(steps)).toEqual([])
+      expect(await totals()).toEqual(before)
+      const after = await orderHistory()
+      for (const number of Object.keys(history)) {
+        expect(after[number].id).toBe(history[number].id)
+        expect(after[number].payment_status).toBe(history[number].payment_status)
+        expect(after[number].fulfillment_status).toBe(history[number].fulfillment_status)
+      }
+      expect(await stock()).toEqual(levels)
     })
 
     stage("creates nothing twice when run again", async () => {
@@ -284,6 +351,10 @@ medusaIntegrationTestRunner({
         DELETE FROM product_product WHERE id = 2;
         UPDATE warehouse_stock SET quantity = 20 WHERE id = 1;
         UPDATE order_order SET status = 'fulfilled', total_charged_amount = 1400 WHERE number = 5002;
+        INSERT INTO payment_transactionitem (order_id, app_identifier, psp_reference, charged_value)
+          VALUES ('10000000-0000-0000-0000-000000000002', 'app:7:esewa', '00AB', 1400);
+        UPDATE order_fulfillment SET status = 'fulfilled' WHERE order_id = '10000000-0000-0000-0000-000000000002';
+        UPDATE order_orderline SET quantity_fulfilled = 1 WHERE order_id = '10000000-0000-0000-0000-000000000002';
         UPDATE account_user SET last_name = 'Gurung' WHERE id = 1;
       `)
       const steps = await run()
@@ -300,10 +371,23 @@ medusaIntegrationTestRunner({
       const [boots] = await graph("product", ["status"], { handle: "predator-boots" })
       expect(boots.status).toBe("draft")
       const orders = await graph("order", ["display_id", "status"])
-      expect(orders).toHaveLength(3)
+      expect(orders).toHaveLength(4)
       expect(orders.find((o) => o.display_id === 5002).status).toBe("completed")
+      const late = (await orderHistory())[5002]
+      expect([late.payment_status, late.fulfillment_status]).toEqual(["captured", "shipped"])
+      expect(late.payment_collections[0].payments[0].metadata.saleor_method).toBe("Esewa")
       // The password set by the first sign-in survived the update.
       expect((await signIn("sita@example.com", "old-password")).status).toBe(200)
+    })
+
+    stage("records a refund of an imported payment without a payment provider", async () => {
+      const order = (await orderHistory())[5001]
+      const { data } = await api.post(
+        `/admin/payments/${order.payment_collections[0].payments[0].id}/refund`,
+        { amount: 100 },
+        admin
+      )
+      expect(data.payment.refunds).toHaveLength(1)
     })
 
     it("migrates a store, then keeps it up to date", async () => {

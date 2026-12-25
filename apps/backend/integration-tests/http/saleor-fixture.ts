@@ -24,8 +24,13 @@ CREATE TABLE account_user_addresses (id serial PRIMARY KEY, user_id int, address
 CREATE TABLE account_group (id serial PRIMARY KEY, name text, restricted_access_to_channels boolean);
 CREATE TABLE account_group_channels (id serial PRIMARY KEY, group_id int, channel_id int);
 CREATE TABLE account_user_groups (id serial PRIMARY KEY, user_id int, group_id int);
-CREATE TABLE order_order (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), number int UNIQUE, status text, charge_status text, created_at timestamptz, channel_id int, user_id int, user_email text, currency varchar(3) DEFAULT 'NPR', total_gross_amount numeric(12,3), total_charged_amount numeric(12,3) DEFAULT 0, shipping_price_gross_amount numeric(12,3) DEFAULT 0, shipping_method_name text, collection_point_name text, customer_note text DEFAULT '', shipping_address_id int, billing_address_id int);
+CREATE TABLE order_order (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), number int UNIQUE, status text, charge_status text, created_at timestamptz, channel_id int, user_id int, user_email text, currency varchar(3) DEFAULT 'NPR', total_gross_amount numeric(12,3), total_charged_amount numeric(12,3) DEFAULT 0, shipping_price_gross_amount numeric(12,3) DEFAULT 0, shipping_method_name text, collection_point_name text, collection_point_id uuid, metadata jsonb DEFAULT '{}', customer_note text DEFAULT '', shipping_address_id int, billing_address_id int);
 CREATE TABLE order_orderline (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), created_at timestamptz DEFAULT now(), order_id uuid, variant_id int, product_name text, variant_name text, product_sku text, quantity int, quantity_fulfilled int DEFAULT 0, unit_price_gross_amount numeric(12,3));
+CREATE TABLE order_fulfillment (id serial PRIMARY KEY, fulfillment_order int, order_id uuid, status text, tracking_number text DEFAULT '', created_at timestamptz DEFAULT now());
+CREATE TABLE order_fulfillmentline (id serial PRIMARY KEY, order_line_id uuid, quantity int, fulfillment_id int, stock_id int);
+CREATE TABLE payment_payment (id serial PRIMARY KEY, order_id uuid, gateway text, is_active boolean DEFAULT true, charge_status text, captured_amount numeric(12,3) DEFAULT 0, psp_reference text, payment_method_type text DEFAULT '', metadata jsonb DEFAULT '{}', created_at timestamptz DEFAULT now());
+CREATE TABLE payment_transaction (id serial PRIMARY KEY, payment_id int, kind text, is_success boolean, amount numeric(12,3), token text DEFAULT '', created_at timestamptz DEFAULT now());
+CREATE TABLE payment_transactionitem (id serial PRIMARY KEY, order_id uuid, name text, app_identifier text, psp_reference text, charged_value numeric(12,3) DEFAULT 0, refunded_value numeric(12,3) DEFAULT 0, metadata jsonb DEFAULT '{}', created_at timestamptz DEFAULT now(), modified_at timestamptz DEFAULT now());
 `
 
 export const djangoHash = (password: string, salt = "abcDEF123") =>
@@ -86,11 +91,32 @@ INSERT INTO order_order (id, number, status, charge_status, created_at, channel_
   ('10000000-0000-0000-0000-000000000002', 5002, 'unfulfilled', 'none', now() - interval '2 days', 2, 1, 'sita@example.com', 1400, 0, 0, NULL, 3, 3),
   ('10000000-0000-0000-0000-000000000003', 5003, 'canceled', 'none', now() - interval '5 days', 1, NULL, 'guest@example.com', 1750, 0, 200, 'Outside Valley', 4, 4),
   ('10000000-0000-0000-0000-000000000004', 4000, 'fulfilled', 'full', now() - interval '3 years', 1, 1, 'sita@example.com', 100, 100, 0, NULL, NULL, NULL),
+  ('10000000-0000-0000-0000-000000000006', 5005, 'partially_returned', 'partial', now() - interval '3 days', 2, 1, 'sita@example.com', 3000, 1000, 0, 'On Site', 3, 3),
   ('10000000-0000-0000-0000-000000000005', 5004, 'draft', 'none', now(), 1, 1, 'sita@example.com', 100, 0, 0, NULL, NULL, NULL);
-INSERT INTO order_orderline (order_id, variant_id, product_name, variant_name, product_sku, quantity, quantity_fulfilled, unit_price_gross_amount) VALUES
-  ('10000000-0000-0000-0000-000000000001', 1, 'Argentina Home 26', 'S', 'arg full 1', 2, 2, 1500),
-  ('10000000-0000-0000-0000-000000000002', 2, 'Argentina Home 26', 'M', 'arg full 2', 1, 0, 1500),
-  ('10000000-0000-0000-0000-000000000003', NULL, 'Deleted jersey', 'L', 'gone', 1, 0, 1500);
+INSERT INTO order_orderline (id, order_id, variant_id, product_name, variant_name, product_sku, quantity, quantity_fulfilled, unit_price_gross_amount) VALUES
+  ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 1, 'Argentina Home 26', 'S', 'arg full 1', 2, 2, 1500),
+  ('20000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000002', 2, 'Argentina Home 26', 'M', 'arg full 2', 1, 0, 1500),
+  ('20000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003', NULL, 'Deleted jersey', 'L', 'gone', 1, 0, 1500),
+  ('20000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000006', 1, 'Argentina Home 26', 'S', 'arg full 1', 2, 2, 1500);
+UPDATE order_order SET metadata = '{"esewa_ref": "000AWE"}' WHERE number = 5001;
+INSERT INTO order_fulfillment (fulfillment_order, order_id, status, tracking_number, created_at) VALUES
+  (1, '10000000-0000-0000-0000-000000000001', 'fulfilled', 'TRK-1', now() - interval '29 days'),
+  (1, '10000000-0000-0000-0000-000000000003', 'canceled', '', now() - interval '5 days'),
+  (1, '10000000-0000-0000-0000-000000000006', 'fulfilled', '', now() - interval '3 days'),
+  (2, '10000000-0000-0000-0000-000000000006', 'returned', '', now() - interval '1 day'),
+  (1, '10000000-0000-0000-0000-000000000002', 'waiting_for_approval', '', now());
+INSERT INTO order_fulfillmentline (order_line_id, quantity, fulfillment_id, stock_id) VALUES
+  ('20000000-0000-0000-0000-000000000001', 2, 1, 1), ('20000000-0000-0000-0000-000000000003', 1, 2, NULL),
+  ('20000000-0000-0000-0000-000000000006', 1, 3, 3), ('20000000-0000-0000-0000-000000000006', 1, 4, 3),
+  ('20000000-0000-0000-0000-000000000002', 1, 5, NULL);
+INSERT INTO payment_payment (order_id, gateway, is_active, charge_status, captured_amount, psp_reference, created_at) VALUES
+  ('10000000-0000-0000-0000-000000000001', 'mirumee.payments.dummy', false, 'not-charged', 0, NULL, now() - interval '30 days'),
+  ('10000000-0000-0000-0000-000000000001', 'manual', true, 'fully-charged', 3150, 'ESW-77', now() - interval '30 days'),
+  ('10000000-0000-0000-0000-000000000003', 'mirumee.payments.dummy', false, 'fully-refunded', 0, NULL, now() - interval '5 days');
+INSERT INTO payment_transaction (payment_id, kind, is_success, amount, token) VALUES
+  (2, 'external', true, 3150, ''), (3, 'capture', true, 1750, 'tok-3'), (3, 'refund', true, 1750, 'tok-3'), (3, 'refund', false, 1750, 'tok-3');
+INSERT INTO payment_transactionitem (order_id, name, psp_reference, charged_value, refunded_value) VALUES
+  ('10000000-0000-0000-0000-000000000006', 'Cash', 'counter-9', 1000, 500);
 `
 
 const PNG = Buffer.from(

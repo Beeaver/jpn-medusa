@@ -156,6 +156,15 @@ it found, save the settings, then run the steps one by one or all together.
 | Product deleted since the last run | Draft |
 | Order number and date | Kept. New Medusa orders start 1000 higher |
 | Open order | Status pending, with the Saleor status in its metadata |
+| Payment, refund | A captured payment and its refunds on Medusa's manual provider. Method and reference show in "Saleor history" on the order |
+| Fulfillment | Shipped, with its tracking number. Delivered when the order was collected at a store, since Saleor doesn't record delivery |
+| Returned items | A fulfillment marked "returned" in "Saleor history"; there is no Medusa return |
+
+Payments and fulfillments are written straight to the database, so no payment
+provider is contacted, no email is sent and stock stays as it is. An order that
+got its own payment or fulfillment in Medusa keeps those, with a warning.
+Refunding an imported payment in Medusa only records it: send the money back
+yourself.
 
 Not imported: staff accounts, vouchers, gift cards and sale prices.
 
@@ -176,7 +185,8 @@ old hash may come back.
 - `apps/backend/src/modules/saleor-migration`
 - `apps/backend/integration-tests/http/saleor-*`
 
-`emailpass-legacy` does not depend on them. Then drop the two tables:
+Keep `src/admin/widgets/saleor-order-history.tsx`: it shows how old orders were
+paid. `emailpass-legacy` does not depend on them. Then drop the two tables:
 `DROP TABLE saleor_migration_entry, saleor_migration_state;`
 
 ## Deploy on Dokploy (beta)

@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { SaleorSource } from "./source"
 import { isCollectionListed } from "./steps/catalog"
 import { downloadImage } from "./steps/images"
+import { paymentMethodName } from "./order-history"
 import { ordersSince } from "./steps/orders"
 import { MigrationStore } from "./store"
 import { assignSkus, isListed, mediaUrl } from "./transform"
@@ -104,7 +105,16 @@ export async function buildOverview(
       )
     : 0
 
+  const gateways = await source.paymentGateways()
+  const methods = new Map<string, number>()
+  for (const { gateway, payments } of gateways) {
+    const name = paymentMethodName(gateway)
+    methods.set(name, (methods.get(name) ?? 0) + payments)
+  }
+
   const notes = [
+    methods.size > 0 &&
+      `Payments in Saleor, by method: ${[...methods].map(([name, n]) => `${name} (${n})`).join(", ")}.`,
     hidden && `${hidden} products aren't published in the chosen channels. They come over as drafts.`,
     notForSale &&
       `${notForSale} published products aren't available for purchase in Saleor. Medusa has no such setting, so customers could buy them if they have stock.`,

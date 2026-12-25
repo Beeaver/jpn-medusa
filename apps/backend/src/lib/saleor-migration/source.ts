@@ -111,6 +111,39 @@ export type SaleorOrder = {
   }[]
 }
 
+export type SaleorPayment = {
+  /** Unique across Saleor's two payment tables. */
+  id: string
+  /** Gateway or app that took the money, as Saleor names it. */
+  gateway: string
+  methodType: string | null
+  reference: string | null
+  status: string | null
+  createdAt: Date
+  /** What was taken, before refunds. */
+  captured: number
+  refunds: { amount: number; createdAt: Date }[]
+  details: Record<string, unknown> | null
+}
+
+export type SaleorFulfillment = {
+  id: string
+  number: number
+  status: string
+  tracking: string
+  createdAt: Date
+  lines: { orderLineId: string; quantity: number; warehouseId: string | null }[]
+}
+
+export type SaleorOrderHistory = {
+  payments: SaleorPayment[]
+  fulfillments: SaleorFulfillment[]
+  /** Collected at a store instead of delivered. */
+  collectionPoint: boolean
+  /** Notes that apps and the storefront left on the order. */
+  details: Record<string, unknown> | null
+}
+
 const number = (value: unknown): number | null =>
   value === null || value === undefined ? null : Number(value)
 
@@ -472,6 +505,185 @@ export class SaleorSource {
         quantity: l.quantity,
         fulfilled: l.fulfilled,
         unitPrice: Number(l.unit_price),
+      })),
+    }))
+  }
+
+  /** Payments and fulfillments of these orders, by order id. */
+  async orderHistory(ids: string[]): Promise<Map<string, SaleorOrderHistory>> {
+    const { db } = this
+    const point = db.column("o", "order_order", ["collection_point_name"])
+    const pointId = db.column("o", "order_order", ["collection_point_id"])
+    const rows = await db.query(
+      `SELECT o.id::text AS id, (${pointId} IS NOT NULL OR ${point} IS NOT NULL) AS collected,
+              ${db.column("o", "order_order", ["metadata"])} AS details
+       FROM order_order o WHERE o.id::text = ANY($1::text[])`,
+      [ids]
+    )
+    const payments = groupBy(
+      [...(await this.gatewayPayments(ids)), ...(await this.appPayments(ids))],
+      (p) => p.orderId
+    )
+    const fulfillments = groupBy(await this.fulfillments(ids), (f) => f.orderId)
+    return new Map(
+      rows.map((o) => [
+        o.id,
+        {
+          payments: (payments.get(o.id) ?? []).map(({ orderId, ...p }) => p),
+          fulfillments: (fulfillments.get(o.id) ?? []).map(({ orderId, ...f }) => f),
+          collectionPoint: o.collected,
+          details: o.details,
+        },
+      ])
+    )
+  }
+
+  /** Payments made through a Saleor gateway, or recorded by hand. */
+  private async gatewayPayments(ids: string[]): Promise<(SaleorPayment & { orderId: string })[]> {
+    const { db } = this
+    if (!db.has("payment_payment", "order_id")) {
+      return []
+    }
+    const col = (names: string[]) => db.column("p", "payment_payment", names)
+    const created = col(["created_at", "created"])
+    const payments = await db.query(
+      `SELECT p.id::text AS id, p.order_id::text AS order_id, p.gateway, p.charge_status AS status,
+              p.is_active, p.captured_amount, ${created} AS created_at,
+              ${col(["psp_reference"])} AS reference, ${col(["payment_method_type"])} AS method_type,
+              ${col(["metadata"])} AS details
+       FROM payment_payment p WHERE p.order_id::text = ANY($1::text[]) ORDER BY ${created}, p.id`,
+      [ids]
+    )
+    const at = db.column("t", "payment_transaction", ["created_at", "created"])
+    const transactions = await db.query(
+      `SELECT t.payment_id::text AS payment_id, t.kind, t.amount, t.token, ${at} AS created_at
+       FROM payment_transaction t
+       WHERE t.is_success AND t.kind IN ('capture', 'external', 'refund')
+         AND t.payment_id::text = ANY($1::text[]) ORDER BY t.id`,
+      [payments.map((p) => p.id)]
+    )
+    const transactionsOf = groupBy(transactions, (t) => t.payment_id)
+    return payments.flatMap((p) => {
+      const own = transactionsOf.get(p.id) ?? []
+      const refunds = own
+        .filter((t) => t.kind === "refund")
+        .map((t) => ({ amount: Number(t.amount), createdAt: t.created_at as Date }))
+      // Saleor ignores what an inactive payment took, unless it was refunded.
+      if (!p.is_active && !refunds.length) {
+        return []
+      }
+      const taken = own.find((t) => t.kind !== "refund")
+      return {
+        id: `payment-${p.id}`,
+        orderId: p.order_id,
+        gateway: p.gateway,
+        methodType: p.method_type || null,
+        reference: p.reference || taken?.token || null,
+        status: p.status,
+        createdAt: taken?.created_at ?? p.created_at,
+        // Saleor lowers the captured amount with every refund.
+        captured: Number(p.captured_amount) + refunds.reduce((sum, r) => sum + r.amount, 0),
+        refunds,
+        details: p.details,
+      }
+    })
+  }
+
+  /** Payments reported by an app, the way newer Saleor versions keep them. */
+  private async appPayments(ids: string[]): Promise<(SaleorPayment & { orderId: string })[]> {
+    const { db } = this
+    if (!db.has("payment_transactionitem", "order_id")) {
+      return []
+    }
+    const col = (names: string[], fallback?: string) =>
+      db.column("t", "payment_transactionitem", names, fallback)
+    const rows = await db.query(
+      `SELECT t.id::text AS id, t.order_id::text AS order_id, t.created_at,
+              ${col(["modified_at"], "t.created_at")} AS modified_at,
+              ${col(["name", "type"], "''")} AS name, ${col(["app_identifier"])} AS app,
+              ${col(["psp_reference", "reference"])} AS reference, t.charged_value,
+              ${col(["refunded_value"], "0")} AS refunded_value, ${col(["metadata"])} AS details
+       FROM payment_transactionitem t WHERE t.order_id::text = ANY($1::text[])
+       ORDER BY t.created_at, t.id`,
+      [ids]
+    )
+    return rows.map((t) => {
+      const refunded = Number(t.refunded_value)
+      return {
+        id: `transaction-${t.id}`,
+        orderId: t.order_id,
+        gateway: t.name || t.app || "",
+        methodType: null,
+        reference: t.reference || null,
+        status: null,
+        createdAt: t.created_at,
+        captured: Number(t.charged_value) + refunded,
+        refunds: refunded > 0 ? [{ amount: refunded, createdAt: t.modified_at }] : [],
+        details: t.details,
+      }
+    })
+  }
+
+  /** How many payments that took money each gateway or app has. */
+  async paymentGateways(): Promise<{ gateway: string; payments: number }[]> {
+    const { db } = this
+    const queries: string[] = []
+    if (db.has("payment_payment", "order_id")) {
+      queries.push(
+        `SELECT p.gateway::text AS gateway FROM payment_payment p
+         WHERE p.order_id IS NOT NULL AND p.is_active AND p.captured_amount > 0`
+      )
+    }
+    if (db.has("payment_transactionitem", "order_id")) {
+      const name = db.column("t", "payment_transactionitem", ["name", "type"])
+      const app = db.column("t", "payment_transactionitem", ["app_identifier"])
+      queries.push(
+        `SELECT coalesce(nullif(${name}::text, ''), ${app}::text, '') AS gateway
+         FROM payment_transactionitem t WHERE t.order_id IS NOT NULL AND t.charged_value > 0`
+      )
+    }
+    if (!queries.length) {
+      return []
+    }
+    const rows = await db.query(
+      `SELECT gateway, count(*)::int AS n FROM (${queries.join(" UNION ALL ")}) g
+       GROUP BY gateway ORDER BY n DESC LIMIT 12`
+    )
+    return rows.map((r) => ({ gateway: r.gateway, payments: r.n }))
+  }
+
+  private async fulfillments(ids: string[]): Promise<(SaleorFulfillment & { orderId: string })[]> {
+    const { db } = this
+    if (!db.has("order_fulfillment")) {
+      return []
+    }
+    const created = db.column("f", "order_fulfillment", ["created_at", "created"])
+    const rows = await db.query(
+      `SELECT f.id::text AS id, f.order_id::text AS order_id, f.fulfillment_order AS number,
+              f.status, f.tracking_number AS tracking, ${created} AS created_at
+       FROM order_fulfillment f WHERE f.order_id::text = ANY($1::text[])
+       ORDER BY f.fulfillment_order, f.id`,
+      [ids]
+    )
+    const lines = await db.query(
+      `SELECT l.fulfillment_id::text AS fulfillment_id, l.order_line_id::text AS line_id,
+              l.quantity, s.warehouse_id::text AS warehouse_id
+       FROM order_fulfillmentline l LEFT JOIN warehouse_stock s ON s.id = l.stock_id
+       WHERE l.fulfillment_id::text = ANY($1::text[]) ORDER BY l.id`,
+      [rows.map((f) => f.id)]
+    )
+    const linesOf = groupBy(lines, (l) => l.fulfillment_id)
+    return rows.map((f) => ({
+      id: f.id,
+      orderId: f.order_id,
+      number: f.number,
+      status: f.status,
+      tracking: (f.tracking ?? "").trim(),
+      createdAt: f.created_at,
+      lines: (linesOf.get(f.id) ?? []).map((l) => ({
+        orderLineId: l.line_id,
+        quantity: Number(l.quantity),
+        warehouseId: l.warehouse_id,
       })),
     }))
   }
