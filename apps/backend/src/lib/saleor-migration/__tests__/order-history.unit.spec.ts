@@ -1,4 +1,4 @@
-import { paymentMethodName, planFulfillments, planPayments, readableDetails } from "../order-history"
+import { methodOf, paymentMethodName, planFulfillments, planPayments, readableDetails } from "../order-history"
 import type { SaleorOrderHistory, SaleorPayment } from "../source"
 
 const at = new Date("2026-05-01")
@@ -21,6 +21,27 @@ const history = (values: Partial<SaleorOrderHistory>): SaleorOrderHistory => ({
   ...values,
 })
 const order = (total: number, paid: number) => ({ id: "1", total, paid, createdAt: at, chargeStatus: null })
+
+describe("methodOf", () => {
+  const by = (reference: string | null, details: Record<string, unknown> | null = null, gateway = "manual") =>
+    methodOf({ gateway, methodType: null, reference }, details).label
+  it("reads what staff typed", () => {
+    for (const typed of ["phonepay+cash", "phonepay+ cash", "phone pay +case", "cash+fp", "phone pay and cash"]) {
+      expect(by(typed)).toBe("Cash and PhonePay")
+    }
+    expect(["phone pay", "FonePay", "Cash", "Bank transfer"].map((t) => by(t))).toEqual(["PhonePay", "PhonePay", "Cash", "Bank"])
+  })
+  it("prefers the gateway, then the choice on the order, over the reference", () => {
+    expect(by("123456789", { "Payment Method": "E Sewa" })).toBe("eSewa")
+    expect(by("cash", { "Payment Method": "Bank" })).toBe("Bank")
+    expect(by("cash", null, "saleor.app.esewa")).toBe("eSewa")
+  })
+  it("doesn't guess", () => {
+    for (const other of ["155", "REFUND", "ORDER", "cashmere", null]) {
+      expect(by(other)).toBe("Recorded by hand")
+    }
+  })
+})
 
 describe("planPayments", () => {
   it("leaves unpaid orders without a payment", () => {

@@ -6,6 +6,7 @@ import { useMyAccess } from "../lib/staff-access"
 /** Pages the API refuses to limited staff. Hiding is only tidiness. */
 const OWNER_PAGES = [
   "saleor-migration",
+  "saleor-archive",
   "settings/users",
   "settings/publishable-api-keys",
   "settings/secret-api-keys",

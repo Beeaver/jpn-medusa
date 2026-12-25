@@ -164,7 +164,9 @@ it found, save the settings, then run the steps one by one or all together.
 | Product deleted since the last run | Draft |
 | Order number and date | Kept. New Medusa orders start 1000 higher |
 | Open order | Status pending, with the Saleor status in its metadata |
-| Payment, refund | A captured payment and its refunds on Medusa's manual provider. Method and reference show in "Saleor history" on the order |
+| Payment, refund | A captured payment and its refunds, on a provider named after the method: "Cash (SALEOR)", "Phonepay (SALEOR)" and so on |
+| How a payment recorded by hand was paid | Read from the order's "Payment Method", or else from the reference staff typed, such as `phonepay+cash`. "Not recorded" when neither says |
+| Attributes shown to customers | The product's `saleor_attributes` metadata |
 | Fulfillment | Shipped, with its tracking number. Delivered when the order was collected at a store, since Saleor doesn't record delivery |
 | Returned items | A fulfillment marked "returned" in "Saleor history"; there is no Medusa return |
 
@@ -174,7 +176,18 @@ got its own payment or fulfillment in Medusa keeps those, with a warning.
 Refunding an imported payment in Medusa only records it: send the money back
 yourself.
 
-Not imported: staff accounts, vouchers, gift cards and sale prices.
+**Everything else** copies every remaining Saleor table, row by row, into
+`saleor_archive_record`: order timelines and staff notes, payment attempts,
+invoices, drafts, vouchers, gift cards, attributes, staff groups. Order and
+customer pages show their part under "Saleor history"; people with full access
+can search all of it at **Saleor archive** (`/app/saleor-archive`). Rows deleted
+in Saleor later stay in the archive.
+
+Never copied: passwords, tokens, API keys, plugin settings, and technical or
+open-cart tables. The list is in `src/lib/saleor-archive/clean.ts`.
+
+Only in the archive, so they don't work in Medusa: staff accounts, vouchers,
+gift cards and sale prices.
 
 Without S3, copied images go on the server's disk, and the step stops when less
 than 3 GB is free. After S3 is set up, running Images again copies them there.
@@ -193,8 +206,12 @@ old hash may come back.
 - `apps/backend/src/modules/saleor-migration`
 - `apps/backend/integration-tests/http/saleor-*`
 
-Keep `src/admin/widgets/saleor-order-history.tsx`: it shows how old orders were
-paid. `emailpass-legacy` does not depend on them. Then drop the two tables:
+Keep `src/modules/saleor-payments`, which imported payments belong to, and the
+archive: `src/modules/saleor-archive`, `src/lib/saleor-archive`,
+`src/api/admin/{saleor-archive,orders,customers}`,
+`src/admin/routes/saleor-archive`, `src/admin/lib/saleor-history.tsx` and the
+`saleor-*` widgets. `emailpass-legacy` does not depend on the page either. Then
+drop the two tables:
 `DROP TABLE saleor_migration_entry, saleor_migration_state;`
 
 ## Deploy on Dokploy (beta)

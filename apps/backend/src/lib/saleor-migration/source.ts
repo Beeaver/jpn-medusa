@@ -1,5 +1,7 @@
 /** Reads from the Saleor database, across the schema changes of Saleor 3.x. */
+import { droppedColumns, isArchivedTable } from "../saleor-archive/clean"
 import { SaleorDatabase } from "./connection"
+import { fingerprint } from "./transform"
 import { SaleorChannel, SaleorWarehouse } from "./types"
 
 export type SaleorCategory = {
@@ -142,6 +144,16 @@ export type SaleorOrderHistory = {
   collectionPoint: boolean
   /** Notes that apps and the storefront left on the order. */
   details: Record<string, unknown> | null
+}
+
+export type ArchiveTable = {
+  name: string
+  rows: number
+  bytes: number
+  /** Primary key columns with their Postgres types. */
+  key: { column: string; type: string }[]
+  /** Columns that stay behind, such as passwords. */
+  dropped: string[]
 }
 
 const number = (value: unknown): number | null =>
@@ -650,6 +662,125 @@ export class SaleorSource {
        GROUP BY gateway ORDER BY n DESC LIMIT 12`
     )
     return rows.map((r) => ({ gateway: r.gateway, payments: r.n }))
+  }
+
+  /** Payment plugins switched on in Saleor, with the channel each works in. */
+  async paymentPlugins(): Promise<string[]> {
+    const { db } = this
+    if (!db.has("plugins_pluginconfiguration", "identifier")) {
+      return []
+    }
+    const byChannel = db.has("plugins_pluginconfiguration", "channel_id")
+    const rows = await db.query(
+      `SELECT p.name, p.identifier, ${byChannel ? "c.name" : "NULL"} AS channel
+       FROM plugins_pluginconfiguration p
+       ${byChannel ? "LEFT JOIN channel_channel c ON c.id = p.channel_id" : ""}
+       WHERE p.active AND p.identifier ~* 'payment|esewa|khalti|fonepay|phonepay'
+       ORDER BY 1, 3`
+    )
+    return rows.map((r) => `${r.name || r.identifier}${r.channel ? ` (${r.channel})` : ""}`)
+  }
+
+  /** The attributes shown to customers, by product id. */
+  async productAttributes(): Promise<Map<string, Record<string, string>>> {
+    const { db } = this
+    const values = "attribute_assignedproductattributevalue"
+    if (!db.has(values, "value_id") || !db.has("attribute_attributevalue", "attribute_id")) {
+      return new Map()
+    }
+    // Saleor moved the product from the assignment to the value in 3.x.
+    const direct = db.has(values, "product_id")
+    const assigned =
+      db.has(values, "assignment_id") && db.has("attribute_assignedproductattribute", "product_id")
+    if (!direct && !assigned) {
+      return new Map()
+    }
+    const product = [direct && "av.product_id", assigned && "a.product_id"].filter(Boolean)
+    const rows = await db.query(
+      `SELECT DISTINCT ON (product_id, attribute, sort, value) * FROM (
+         SELECT coalesce(${product.join(", ")})::text AS product_id, t.name AS attribute,
+                v.name AS value, av.sort_order AS sort
+         FROM ${values} av
+         JOIN attribute_attributevalue v ON v.id = av.value_id
+         JOIN attribute_attribute t ON t.id = v.attribute_id
+         ${assigned ? "LEFT JOIN attribute_assignedproductattribute a ON a.id = av.assignment_id" : ""}
+         WHERE ${db.column("t", "attribute_attribute", ["visible_in_storefront"], "true")}
+           AND coalesce(v.name, '') <> ''
+       ) x WHERE product_id IS NOT NULL ORDER BY product_id, attribute, sort NULLS LAST, value`
+    )
+    const result = new Map<string, Record<string, string>>()
+    for (const { product_id, attribute, value } of rows) {
+      const own = result.get(product_id) ?? {}
+      own[attribute] = own[attribute] ? `${own[attribute]}, ${value}` : value
+      result.set(product_id, own)
+    }
+    return result
+  }
+
+  /** Tables for the archive, with their size. */
+  async archiveTables(): Promise<ArchiveTable[]> {
+    const readable = new Map(this.db.tables().filter(([table]) => isArchivedTable(table)))
+    const rows = await this.db.query(
+      `SELECT c.relname AS name, pg_table_size(c.oid)::float8 AS bytes,
+              coalesce((SELECT json_agg(json_build_object(
+                          'column', a.attname, 'type', format_type(a.atttypid, a.atttypmod))
+                        ORDER BY a.attnum)
+                        FROM pg_index i JOIN pg_attribute a
+                          ON a.attrelid = c.oid AND a.attnum = ANY(i.indkey)
+                        WHERE i.indrelid = c.oid AND i.indisprimary), '[]') AS key
+       FROM pg_class c
+       WHERE c.relnamespace = current_schema()::regnamespace AND c.relkind IN ('r', 'p')
+         AND NOT c.relispartition AND c.relname = ANY($1::text[]) ORDER BY 1`,
+      [[...readable.keys()]]
+    )
+    const tables: ArchiveTable[] = []
+    for (const { name, bytes, key } of rows) {
+      const count = await this.count(`SELECT count(*) AS n FROM "${name}"`)
+      if (count) {
+        tables.push({
+          name,
+          bytes,
+          key,
+          rows: count,
+          dropped: droppedColumns(name, readable.get(name)!),
+        })
+      }
+    }
+    return tables
+  }
+
+  /** All rows of a table in batches, without its dropped columns. */
+  async *archiveRows(
+    { name, key, dropped }: ArchiveTable,
+    size: number
+  ): AsyncGenerator<{ id: string; data: Record<string, unknown> }[]> {
+    if (!key.length) {
+      const rows = await this.db.query(
+        `SELECT to_jsonb(t) - $1::text[] AS data FROM "${name}" t`,
+        [dropped]
+      )
+      yield rows.map(({ data }) => ({ id: fingerprint(data), data }))
+      return
+    }
+    const columns = key.map((k) => `t."${k.column}"`).join(", ")
+    const after = key.map((k, i) => `$${i + 3}::${k.type}`).join(", ")
+    let last: string[] | undefined
+    for (;;) {
+      const rows = await this.db.query(
+        `SELECT to_jsonb(t) - $1::text[] AS data,
+                ARRAY[${key.map((k) => `t."${k.column}"::text`).join(", ")}] AS key
+         FROM "${name}" t ${last ? `WHERE (${columns}) > (${after})` : ""}
+         ORDER BY ${columns} LIMIT $2`,
+        [dropped, size, ...(last ?? [])]
+      )
+      if (rows.length) {
+        yield rows.map((r) => ({ id: r.key.join(":"), data: r.data }))
+      }
+      if (rows.length < size) {
+        return
+      }
+      last = rows[rows.length - 1].key
+    }
   }
 
   private async fulfillments(ids: string[]): Promise<(SaleorFulfillment & { orderId: string })[]> {

@@ -86,6 +86,11 @@ export class SaleorDatabase {
     return !!columns && (!column || columns.has(column))
   }
 
+  /** Every table this user may read, with its columns. */
+  tables(): [string, string[]][] {
+    return [...this.columns].map(([table, columns]) => [table, [...columns]])
+  }
+
   /**
    * SQL for the first of these columns that exists. Saleor renamed some
    * between versions (created -> created_at, for one).

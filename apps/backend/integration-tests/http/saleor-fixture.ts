@@ -31,6 +31,16 @@ CREATE TABLE order_fulfillmentline (id serial PRIMARY KEY, order_line_id uuid, q
 CREATE TABLE payment_payment (id serial PRIMARY KEY, order_id uuid, gateway text, is_active boolean DEFAULT true, charge_status text, captured_amount numeric(12,3) DEFAULT 0, psp_reference text, payment_method_type text DEFAULT '', metadata jsonb DEFAULT '{}', created_at timestamptz DEFAULT now());
 CREATE TABLE payment_transaction (id serial PRIMARY KEY, payment_id int, kind text, is_success boolean, amount numeric(12,3), token text DEFAULT '', created_at timestamptz DEFAULT now());
 CREATE TABLE payment_transactionitem (id serial PRIMARY KEY, order_id uuid, name text, app_identifier text, psp_reference text, charged_value numeric(12,3) DEFAULT 0, refunded_value numeric(12,3) DEFAULT 0, metadata jsonb DEFAULT '{}', created_at timestamptz DEFAULT now(), modified_at timestamptz DEFAULT now());
+CREATE TABLE order_orderevent (id serial PRIMARY KEY, date timestamptz DEFAULT now(), type text, parameters jsonb, order_id uuid, user_id int);
+CREATE TABLE attribute_attribute (id serial PRIMARY KEY, name text, slug text, visible_in_storefront boolean);
+CREATE TABLE attribute_attributevalue (id serial PRIMARY KEY, name text, attribute_id int);
+CREATE TABLE attribute_assignedproductattribute (id serial PRIMARY KEY, product_id int, assignment_id int);
+CREATE TABLE attribute_assignedproductattributevalue (id serial PRIMARY KEY, sort_order int, assignment_id int, value_id int);
+CREATE TABLE plugins_pluginconfiguration (id serial PRIMARY KEY, identifier text, name text, active boolean, channel_id int, configuration jsonb);
+CREATE TABLE app_app (id serial PRIMARY KEY, name text, is_active boolean, private_metadata jsonb, metadata jsonb);
+CREATE TABLE app_apptoken (id serial PRIMARY KEY, auth_token text);
+CREATE TABLE discount_translation (voucher text, language text, name text, PRIMARY KEY (voucher, language));
+CREATE TABLE site_note (body text);
 `
 
 export const djangoHash = (password: string, salt = "abcDEF123") =>
@@ -117,6 +127,20 @@ INSERT INTO payment_transaction (payment_id, kind, is_success, amount, token) VA
   (2, 'external', true, 3150, ''), (3, 'capture', true, 1750, 'tok-3'), (3, 'refund', true, 1750, 'tok-3'), (3, 'refund', false, 1750, 'tok-3');
 INSERT INTO payment_transactionitem (order_id, name, psp_reference, charged_value, refunded_value) VALUES
   ('10000000-0000-0000-0000-000000000006', 'Cash', 'counter-9', 1000, 500);
+UPDATE payment_payment SET metadata = '{"note": "paid at 5", "secret_key": "LEAK-1", "deep": [{"api_key": "LEAK-2", "bank": "NIC"}]}' WHERE id = 2;
+INSERT INTO order_orderevent (type, parameters, order_id, user_id) VALUES
+  ('placed', '{}', '10000000-0000-0000-0000-000000000001', 1),
+  ('note_added', '{"message": "Call before delivery"}', '10000000-0000-0000-0000-000000000001', 4);
+INSERT INTO attribute_attribute (name, slug, visible_in_storefront) VALUES ('Team', 'team', true), ('Supplier', 'supplier', false);
+INSERT INTO attribute_attributevalue (name, attribute_id) VALUES ('Argentina', 1), ('Messi', 1), ('Factory 7', 2);
+INSERT INTO attribute_assignedproductattribute (product_id, assignment_id) VALUES (1, 1), (1, 2);
+INSERT INTO attribute_assignedproductattributevalue (sort_order, assignment_id, value_id) VALUES (0, 1, 1), (1, 1, 2), (0, 2, 3);
+INSERT INTO plugins_pluginconfiguration (identifier, name, active, channel_id, configuration) VALUES
+  ('mirumee.payments.dummy', 'Dummy', true, 1, '[{"name": "Store", "value": "LEAK-3"}]');
+INSERT INTO app_app (name, is_active, private_metadata, metadata) VALUES ('eSewa', true, '{"merchant": "LEAK-4"}', '{}');
+INSERT INTO app_apptoken (auth_token) VALUES ('LEAK-5');
+INSERT INTO discount_translation VALUES ('DASHAIN', 'en', 'Dashain'), ('DASHAIN', 'ne', 'दशैं');
+INSERT INTO site_note VALUES ('kept');
 `
 
 const PNG = Buffer.from(
