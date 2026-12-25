@@ -10,10 +10,9 @@ import { Fragment } from "react"
 import LanguageSelect from "../language-select"
 import { Locale } from "@lib/data/locales"
 
-
 const SideMenuItems = {
   Home: "/",
-  Store: "/store",
+  Store: "/products",
   Account: "/account",
   Cart: "/cart",
 }
@@ -110,8 +109,8 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                       {/* No country switcher: each channel sells in one
                           country, and the channel is chosen by URL. */}
                       <Text className="flex justify-between txt-compact-small">
-                        © {new Date().getFullYear()} Jersey Pasal Nepal. All rights
-                        reserved.
+                        © {new Date().getFullYear()} Jersey Pasal Nepal. All
+                        rights reserved.
                       </Text>
                     </div>
                   </div>

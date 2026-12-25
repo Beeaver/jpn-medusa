@@ -4,19 +4,20 @@ import { useLocalizedPath } from "@lib/hooks/use-localized-path"
 import { getSiteContent } from "@lib/site-content"
 import { getBaseURL } from "@lib/util/env"
 import { toMedia } from "@lib/util/xsite"
-import { HttpTypes } from "@medusajs/types"
 import { Header14, type NavigationItem } from "@xsite/ui-header14"
 import { useParams } from "next/navigation"
 import { ReactNode, useMemo } from "react"
 
 type NavParent = NavigationItem["parent"]
 
+export type MenuLink = { title: string; path: string; children?: MenuLink[] }
+
 /** Site header, from the xsite Sports package. */
 export default function SiteHeader({
-  categories,
+  menu,
   cartAction,
 }: {
-  categories: HttpTypes.StoreProductCategory[]
+  menu: MenuLink[]
   cartAction: ReactNode
 }) {
   const toPath = useLocalizedPath()
@@ -46,30 +47,22 @@ export default function SiteHeader({
       items: null,
     })
 
-    return [
-      item("all-products", "All products", "/store", 0),
-      ...categories.flatMap((category, index) => {
-        const parent = item(
-          category.id,
-          category.name,
-          `/categories/${category.handle}`,
-          index + 1
-        )
-        const children = [...(category.category_children ?? [])]
-          .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
-          .map((child, childIndex) =>
-            item(
-              child.id,
-              child.name,
-              `/categories/${child.handle}`,
-              childIndex,
-              parent
-            )
+    return menu.flatMap(({ title, path, children = [] }, index) => {
+      const parent = item(path, title, path, index)
+      return [
+        parent,
+        ...children.map((child, childIndex) =>
+          item(
+            `${path} ${child.path}`,
+            child.title,
+            child.path,
+            childIndex,
+            parent
           )
-        return [parent, ...children]
-      }),
-    ]
-  }, [categories, toPath])
+        ),
+      ]
+    })
+  }, [menu, toPath])
 
   return (
     <Header14
@@ -80,10 +73,7 @@ export default function SiteHeader({
         header: {
           title: "Jersey Pasal Nepal",
           subtitle: phone ? "Call the shop" : undefined,
-          lightLogo: toMedia(
-            `${getBaseURL()}/logo.png`,
-            "Jersey Pasal Nepal"
-          ),
+          lightLogo: toMedia(`${getBaseURL()}/logo.png`, "Jersey Pasal Nepal"),
           buttons: phone
             ? [
                 {
@@ -97,7 +87,7 @@ export default function SiteHeader({
       }}
       extra={{
         searchPlaceholder: "Search kits, boots, clubs…",
-        searchHref: toPath("/store"),
+        searchHref: toPath("/products"),
         userHref: toPath("/account"),
       }}
       cartAction={cartAction}

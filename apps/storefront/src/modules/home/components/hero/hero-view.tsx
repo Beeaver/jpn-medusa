@@ -27,7 +27,7 @@ export default function HeroView({
         title="Premium sports jerseys and apparel"
         description="Club and country kits, boots and accessories for players and fans."
         primary_buttons={[
-          { label: "Shop all products", path: toPath("/store") },
+          { label: "Shop all products", path: toPath("/products") },
           ...(featured
             ? [
                 {
@@ -62,7 +62,7 @@ export default function HeroView({
               compareAt: price?.compareAt,
             }
           }),
-          allDeals: { label: "View all products", path: toPath("/store") },
+          allDeals: { label: "View all products", path: toPath("/products") },
         }}
       />
     </div>

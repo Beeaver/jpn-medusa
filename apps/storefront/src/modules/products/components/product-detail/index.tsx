@@ -120,7 +120,7 @@ export default function ProductDetail({
                   label: category.name,
                   href: toPath(`/categories/${category.handle}`),
                 }
-              : { label: "All products", href: toPath("/store") },
+              : { label: "All products", href: toPath("/products") },
             { label: product.title },
           ],
           eyebrow: product.collection?.title,

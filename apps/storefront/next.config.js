@@ -40,8 +40,14 @@ const nextConfig = {
     return config
   },
   images: {
-    unoptimized: true,
+    // Product photos are uploaded at full size, some of them several MB. A
+    // resized copy is kept for a month; a new photo gets a new address.
+    minimumCacheTTL: 60 * 60 * 24 * 30,
     remotePatterns: [
+      // Photos stored by Medusa itself.
+      ...(process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
+        ? [new URL("/static/**", process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL)]
+        : []),
       {
         protocol: "http",
         hostname: "localhost",

@@ -50,6 +50,9 @@ importers:
       '@xsite/ui-checkout1':
         specifier: 0.1.1
         version: 0.1.1(@xsite/atom-cart-line@0.1.0(wkj2eqv76wy6kney7bm6wqnsky))(@xsite/atom-price@0.1.0(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
+      '@xsite/ui-footer11':
+        specifier: 0.0.1
+        version: 0.0.1(tcdwnvm7ey5tpaapak2j532yrq)
       '@xsite/ui-header14':
         specifier: 0.1.0
         version: 0.1.0(@xsite/common@2.2.40(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5))(lucide-react@0.560.0(react@19.0.5))(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
@@ -1797,6 +1800,16 @@ packages:
     peerDependencies:
       '@xsite/atom-cart-line': ^0.1.0
       '@xsite/atom-price': ^0.1.0
+      react: ^18 || ^19
+      react-dom: ^18 || ^19
+
+  '@xsite/ui-footer11@0.0.1':
+    resolution: {integrity: sha512-cDpM0AFo6hVPzTWRsTRRAl1H8WREto8tKclkzuxfnkovDjHzG4Vv6bWnZtlIH52NDzGiYD10HoFQX//2lT7ZWA==}
+    peerDependencies:
+      '@xsite/common': '>=2.2.36'
+      '@xsite/core': '>=0.0.0'
+      lucide-react: ^0.560.0
+      next: ^14 || ^15 || ^16
       react: ^18 || ^19
       react-dom: ^18 || ^19
 
@@ -5344,6 +5357,15 @@ snapshots:
     dependencies:
       '@xsite/atom-cart-line': 0.1.0(wkj2eqv76wy6kney7bm6wqnsky)
       '@xsite/atom-price': 0.1.0(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
+      react: 19.0.5
+      react-dom: 19.0.5(react@19.0.5)
+
+  '@xsite/ui-footer11@0.0.1(tcdwnvm7ey5tpaapak2j532yrq)':
+    dependencies:
+      '@xsite/common': 2.2.40(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5)
+      '@xsite/core': 0.0.20(@strapi/blocks-react-renderer@1.0.2(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(@xsite/common@2.2.40(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5))(lucide-react@0.560.0(react@19.0.5))(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
+      lucide-react: 0.560.0(react@19.0.5)
+      next: 15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
       react: 19.0.5
       react-dom: 19.0.5(react@19.0.5)
 
