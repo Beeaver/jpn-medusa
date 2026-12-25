@@ -59,8 +59,8 @@ export default function QuickAccess({ itemCount }: { itemCount: number }) {
           link("account", "Account", "/account", User),
         ]}
       />
-      {/* Keeps the end of the page above the bar. */}
-      <div className="h-[calc(4rem+env(safe-area-inset-bottom))] bg-foreground md:hidden" />
+      {/* Keeps the end of the page clear of the bar and the chat button. */}
+      <div className="h-[calc(4rem+env(safe-area-inset-bottom))] bg-foreground md:h-16 min-[1440px]:hidden" />
       {whatsapp && (
         <FloatingChat
           href={whatsapp}
