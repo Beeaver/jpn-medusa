@@ -55,6 +55,7 @@ export default function ListingView({
         labels={{
           showResults:
             count === 1 ? "Show {count} product" : "Show {count} products",
+          resultCount: products,
         }}
       />
       <div className="min-w-0 md:col-start-2">
