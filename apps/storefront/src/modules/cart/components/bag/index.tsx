@@ -69,7 +69,7 @@ export default function Bag({ cart: pageCart, limits, drawer }: BagProps) {
       error={problem}
       emptyAction={
         <LocalizedClientLink
-          href="/store"
+          href="/products"
           className="font-semibold underline underline-offset-4"
         >
           Shop all products

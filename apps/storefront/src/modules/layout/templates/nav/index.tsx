@@ -1,14 +1,12 @@
 import { retrieveCart } from "@lib/data/cart"
-import { listTopCategories } from "@lib/data/categories"
+import { getMainMenu } from "@lib/data/menu"
 import BagButton from "@modules/cart/components/bag-button"
 import BagDrawer from "@modules/cart/components/bag-drawer"
 import SiteHeader from "@modules/layout/components/site-header"
 
-const MAX_NAV_CATEGORIES = 7
-
-export default async function Nav() {
-  const [categories, cart] = await Promise.all([
-    listTopCategories().catch(() => []),
+export default async function Nav({ countryCode }: { countryCode: string }) {
+  const [menu, cart] = await Promise.all([
+    getMainMenu(countryCode).catch(() => []),
     retrieveCart().catch(() => null),
   ])
 
@@ -17,10 +15,7 @@ export default async function Nav() {
 
   return (
     <>
-      <SiteHeader
-        categories={categories.slice(0, MAX_NAV_CATEGORIES)}
-        cartAction={<BagButton count={itemCount} />}
-      />
+      <SiteHeader menu={menu} cartAction={<BagButton count={itemCount} />} />
       <BagDrawer cart={cart} />
     </>
   )

@@ -1,42 +1,20 @@
-import { Metadata } from "next"
+import { SearchParams } from "@lib/catalogue/filters"
+import { localizedPath } from "@lib/util/localized-path"
+import { permanentRedirect } from "next/navigation"
 
-import { parseOptionValueIds } from "@lib/util/product-option-filters"
-import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
-import StoreTemplate from "@modules/store/templates"
+/** The list of all products is at /products, as on the Saleor storefront. */
+export default async function StorePage(props: {
+  params: Promise<{ countryCode: string }>
+  searchParams: Promise<SearchParams>
+}) {
+  const { countryCode } = await props.params
+  const query = new URLSearchParams(
+    Object.entries(await props.searchParams).flatMap(([key, value]) =>
+      [value ?? []].flat().map((v) => [key, v])
+    )
+  ).toString()
 
-export const metadata: Metadata = {
-  title: "Store",
-  description: "Explore all of our products.",
-}
-
-type StorePageSearchParams = Record<string, string | string[] | undefined> & {
-  sortBy?: SortOptions
-  page?: string
-  optionValueIds?: string | string[]
-  q?: string | string[]
-}
-
-type Params = {
-  searchParams: Promise<StorePageSearchParams>
-  params: Promise<{
-    countryCode: string
-  }>
-}
-
-export default async function StorePage(props: Params) {
-  const params = await props.params;
-  const searchParams = await props.searchParams;
-  const { sortBy, page } = searchParams
-  const query = (Array.isArray(searchParams.q) ? searchParams.q[0] : searchParams.q)?.trim()
-  const optionValueIds = parseOptionValueIds(searchParams)
-
-  return (
-    <StoreTemplate
-      sortBy={sortBy}
-      page={page}
-      countryCode={params.countryCode}
-      optionValueIds={optionValueIds}
-      query={query || undefined}
-    />
+  permanentRedirect(
+    localizedPath(countryCode, `/products${query ? `?${query}` : ""}`)
   )
 }

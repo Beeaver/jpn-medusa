@@ -1,5 +1,6 @@
 import { sdk } from "@lib/config"
 import { HttpTypes } from "@medusajs/types"
+import { cache } from "react"
 import { getCacheOptions } from "./cookies"
 
 const fetchCategories = async (query: Record<string, unknown>) => {
@@ -13,17 +14,6 @@ const fetchCategories = async (query: Record<string, unknown>) => {
   )
 }
 
-/** Main categories with their direct children, in the order set in the admin. */
-export const listTopCategories = async () => {
-  const { product_categories } = await fetchCategories({
-    fields: "id,name,handle,rank,*category_children",
-    parent_category_id: "null",
-    limit: 100,
-  })
-
-  return product_categories.sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
-}
-
 export const getCategoryByHandle = async (categoryHandle: string[]) => {
   const { product_categories } = await fetchCategories({
     fields: "*category_children,*parent_category",
@@ -33,25 +23,32 @@ export const getCategoryByHandle = async (categoryHandle: string[]) => {
   return product_categories[0]
 }
 
-/**
- * A category and everything below it. Products are often only in the lowest
- * category, and a main category should list them too.
- */
-export const listCategoryTreeIds = async (rootId: string) => {
-  const { product_categories } = await fetchCategories({
-    fields: "id,parent_category_id",
+/** The whole tree, by handle. A product also belongs to the categories above its own. */
+export const listCategoryTree = cache(async () => {
+  const { product_categories: categories } = await fetchCategories({
+    fields: "id,name,handle,rank,parent_category_id",
     limit: 1000,
   })
-  const ids = [rootId]
+  const byId = new Map(categories.map((c) => [c.id, c]))
 
-  // Grows while it is read, so it reaches every level.
-  for (const id of ids) {
-    for (const category of product_categories) {
-      if (category.parent_category_id === id && !ids.includes(category.id)) {
-        ids.push(category.id)
+  return {
+    withParents: (ids: string[]) => {
+      const handles = new Set<string>()
+      for (const id of ids) {
+        let category = byId.get(id)
+        while (category && !handles.has(category.handle)) {
+          handles.add(category.handle)
+          category = byId.get(category.parent_category_id ?? "")
+        }
       }
-    }
+      return Array.from(handles)
+    },
+    childrenOf: (handle: string | null) =>
+      categories
+        .filter(
+          ({ parent_category_id: parent }) =>
+            (parent ? byId.get(parent)?.handle : null) === handle
+        )
+        .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)),
   }
-
-  return ids
-}
+})

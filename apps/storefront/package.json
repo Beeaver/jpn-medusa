@@ -29,6 +29,7 @@
     "@xsite/core": "0.0.20",
     "@xsite/ui-cart1": "0.1.1",
     "@xsite/ui-checkout1": "0.1.1",
+    "@xsite/ui-footer11": "0.0.1",
     "@xsite/ui-header14": "0.1.0",
     "@xsite/ui-hero24": "0.1.0",
     "@xsite/ui-pdp1": "0.1.1",

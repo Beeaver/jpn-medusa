@@ -1,7 +1,7 @@
 "use client"
 
 import { useLocalizedPath } from "@lib/hooks/use-localized-path"
-import { HttpTypes } from "@medusajs/types"
+import type { ProductCard } from "@lib/catalogue/filters"
 import ProductPreview from "@modules/products/components/product-preview"
 import { Showcase5Client } from "@xsite/ui-showcase5/client"
 
@@ -14,7 +14,7 @@ export default function ProductRail({
 }: {
   id: string
   title: string
-  products: HttpTypes.StoreProduct[]
+  products: ProductCard[]
   viewAllPath?: string
 }) {
   const toPath = useLocalizedPath()
@@ -29,7 +29,7 @@ export default function ProductRail({
       }
     >
       {products.map((product) => (
-        <ProductPreview key={product.id} product={product} />
+        <ProductPreview key={product.id} card={product} />
       ))}
     </Showcase5Client>
   )

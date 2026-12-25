@@ -33,7 +33,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
         initialVariantId={selectedVariantId}
       />
       <Suspense fallback={<SkeletonRelatedProducts />}>
-        <RelatedProducts product={product} countryCode={countryCode} />
+        <RelatedProducts productId={product.id} countryCode={countryCode} />
       </Suspense>
     </>
   )

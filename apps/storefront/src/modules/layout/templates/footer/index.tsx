@@ -1,156 +1,60 @@
-import { listTopCategories } from "@lib/data/categories";
-import { listCollections } from "@lib/data/collections";
-import { getSiteContent } from "@lib/site-content";
-import { Text, clx } from "@modules/common/components/ui";
+import { getMainMenu } from "@lib/data/menu"
+import { APPS, getSiteContent, TAGLINE } from "@lib/site-content"
+import { localizedPath } from "@lib/util/localized-path"
+import { Footer11 } from "@xsite/ui-footer11"
 
-import LocalizedClientLink from "@modules/common/components/localized-client-link";
-
+/** Site footer, from the xsite Sports package. */
 export default async function Footer({ channel }: { channel: string }) {
-  const { phone, whatsapp, locations, socials } = getSiteContent(channel);
-  const { collections } = await listCollections({
-    fields: "id,handle,title",
-  });
-  const productCategories = await listTopCategories();
+  const { email, locations, paymentMethods, phone, socials, whatsapp } =
+    getSiteContent(channel)
+  const menu = await getMainMenu(channel).catch(() => [])
+
+  const toLinks = (links: { label: string; url: string }[]) =>
+    links.map(({ label, url }) => ({ id: url, label, href: url }))
 
   return (
-    <footer className="border-t border-border w-full">
-      <div className="content-container flex flex-col w-full">
-        <div className="flex flex-col gap-y-6 xsmall:flex-row items-start justify-between py-16">
-          <div>
-            <LocalizedClientLink
-              href="/"
-              className="text-lg font-semibold tracking-tight text-foreground"
-            >
-              Jersey Pasal Nepal
-            </LocalizedClientLink>
-            <div className="mt-4 flex flex-col gap-1 text-sm text-muted-foreground">
-              {locations.map((location) => (
-                <span key={location}>{location}</span>
-              ))}
-              {phone && (
-                <a
-                  href={`tel:${phone.replace(/\s/g, "")}`}
-                  className="hover:text-foreground"
-                >
-                  {phone}
-                </a>
-              )}
-              {whatsapp && (
-                <a
-                  href={whatsapp}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-foreground"
-                >
-                  WhatsApp
-                </a>
-              )}
-            </div>
-            {socials.length > 0 && (
-              <div className="mt-4 flex gap-4 text-sm text-muted-foreground">
-                {socials.map((social) => (
-                  <a
-                    key={social.url}
-                    href={social.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="hover:text-foreground"
-                  >
-                    {social.label}
-                  </a>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="text-small-regular gap-10 md:gap-x-16 grid grid-cols-2 sm:grid-cols-3">
-            {productCategories && productCategories?.length > 0 && (
-              <div className="flex flex-col gap-y-2">
-                <span className="txt-small-plus text-foreground">
-                  Categories
-                </span>
-                <ul
-                  className="grid grid-cols-1 gap-2"
-                  data-testid="footer-categories"
-                >
-                  {productCategories?.slice(0, 6).map((c) => {
-                    const children =
-                      c.category_children?.map((child) => ({
-                        name: child.name,
-                        handle: child.handle,
-                        id: child.id,
-                      })) || null;
-
-                    return (
-                      <li
-                        className="flex flex-col gap-2 text-muted-foreground txt-small"
-                        key={c.id}
-                      >
-                        <LocalizedClientLink
-                          className={clx(
-                            "hover:text-foreground",
-                            children && "txt-small-plus"
-                          )}
-                          href={`/categories/${c.handle}`}
-                          data-testid="category-link"
-                        >
-                          {c.name}
-                        </LocalizedClientLink>
-                        {children && (
-                          <ul className="grid grid-cols-1 ml-3 gap-2">
-                            {children &&
-                              children.map((child) => (
-                                <li key={child.id}>
-                                  <LocalizedClientLink
-                                    className="hover:text-foreground"
-                                    href={`/categories/${child.handle}`}
-                                    data-testid="category-link"
-                                  >
-                                    {child.name}
-                                  </LocalizedClientLink>
-                                </li>
-                              ))}
-                          </ul>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-            {collections && collections.length > 0 && (
-              <div className="flex flex-col gap-y-2">
-                <span className="txt-small-plus text-foreground">
-                  Collections
-                </span>
-                <ul
-                  className={clx(
-                    "grid grid-cols-1 gap-2 text-muted-foreground txt-small",
-                    {
-                      "grid-cols-2": (collections?.length || 0) > 3,
-                    }
-                  )}
-                >
-                  {collections?.slice(0, 6).map((c) => (
-                    <li key={c.id}>
-                      <LocalizedClientLink
-                        className="hover:text-foreground"
-                        href={`/collections/${c.handle}`}
-                      >
-                        {c.title}
-                      </LocalizedClientLink>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </div>
-        <div className="flex w-full mb-8 justify-between text-muted-foreground">
-          <Text className="txt-compact-small">
-            © {new Date().getFullYear()} Jersey Pasal Nepal. All rights reserved.
-          </Text>
-        </div>
-      </div>
-    </footer>
-  );
+    <Footer11
+      brand={{
+        text: "JERSEY PASAL NEPAL",
+        description: TAGLINE,
+        address: locations.map(({ address }) => address).join(" · "),
+        email,
+        phone,
+      }}
+      columns={[
+        {
+          id: "shop",
+          title: "Shop",
+          links: menu.map(({ title, path }) => ({
+            id: path,
+            label: title,
+            href: localizedPath(channel, path),
+          })),
+        },
+        {
+          id: "help",
+          title: "Help",
+          links: [
+            {
+              id: "contact",
+              label: "Contact & shops",
+              href: localizedPath(channel, "/contact"),
+            },
+            ...toLinks(whatsapp ? [{ label: "WhatsApp", url: whatsapp }] : []),
+            {
+              id: "account",
+              label: "My account",
+              href: localizedPath(channel, "/account"),
+            },
+            ...toLinks(APPS),
+          ],
+        },
+        { id: "follow", title: "Follow us", links: toLinks(socials) },
+      ]}
+      legal={`© ${new Date().getFullYear()} Jersey Pasal Nepal. All rights reserved.`}
+      paymentMethods={paymentMethods}
+      // Without a newsletter the component would keep its column empty.
+      className={{ "0.0": "lg:grid-cols-[2fr_1fr_1fr_1fr]" }}
+    />
+  )
 }
