@@ -48,7 +48,7 @@ medusaIntegrationTestRunner({
     }
     const totals = () =>
       Promise.all(
-        ["product_category", "product_collection", "product", "product_variant", "price", "inventory_item", "inventory_level", "customer", "customer_address", "provider_identity", "order", "image", "payment_collection", "payment", "capture", "refund", "fulfillment", "fulfillment_item"].map(count)
+        ["product_category", "product_collection", "product", "product_variant", "price", "inventory_item", "inventory_level", "customer", "customer_address", "provider_identity", "order", "image", "payment_collection", "payment", "capture", "refund", "fulfillment", "fulfillment_item", "saleor_archive_record"].map(count)
       )
 
     // The runner restores the database after every test, and each stage of a
@@ -142,8 +142,10 @@ medusaIntegrationTestRunner({
         variant: [7, 0],
         image: [3, 0],
         customer: [4, 0],
-        order: [4, 0],
+        order: [5, 0],
       })
+      expect(data.overview.notes).toContain("Payment plugins switched on in Saleor: Dummy (Main).")
+      data.settings.orderMonths = 12
 
       const bad = await api.post(
         `${URL}/settings`,
@@ -281,7 +283,7 @@ medusaIntegrationTestRunner({
       expect(orders[5001].payment_collections[0].payments).toHaveLength(1)
       expect(paid).toMatchObject({
         amount: 3150,
-        provider_id: "pp_system_default",
+        provider_id: "pp_not-recorded_saleor",
         metadata: { saleor_method: "Recorded by hand", saleor_reference: "ESW-77" },
       })
       expect(paid.captured_at).toBeTruthy()
@@ -292,11 +294,43 @@ medusaIntegrationTestRunner({
       expect(orders[5003].payment_collections[0].payments[0].refunds.map((r: any) => r.amount)).toEqual([1750])
       const [cash] = orders[5005].payment_collections[0].payments
       expect([cash.amount, cash.refunds[0].amount, cash.metadata.saleor_method]).toEqual([1500, 500, "Cash"])
+      expect(cash.provider_id).toBe("pp_cash_saleor")
+      expect(orders[5005].metadata.saleor_payment_method).toBe("Cash")
       expect(orders[5005].fulfillments.map((f: any) => f.metadata.saleor_status).sort()).toEqual([
         "fulfilled",
         "returned",
       ])
       expect(orders[5005].summary).toMatchObject({ paid_total: 1000, pending_difference: 2000 })
+    })
+
+    stage("archives everything else, without passwords and keys", async () => {
+      const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
+      const all = JSON.stringify(await pg("saleor_archive_record").select("table", "data"))
+      expect(all).not.toMatch(/LEAK-|pbkdf2|"password"/)
+      const { data } = await api.get("/admin/saleor-archive", admin)
+      const rows = Object.fromEntries(data.tables.map((t: any) => [t.table, t.rows]))
+      expect(rows).toMatchObject({ order_order: 6, discount_translation: 2, site_note: 1, app_app: 1 })
+      expect(rows.app_apptoken).toBeUndefined()
+      const found = await api.get("/admin/saleor-archive/order_order?q=5004", admin)
+      expect([found.data.count, found.data.rows[0].data.status]).toEqual([1, "draft"])
+      const newest = await api.get("/admin/saleor-archive/order_order", admin)
+      expect(newest.data.rows.map((r: any) => r.data.number)).toEqual([5004, 5002, 5005, 5003, 5001, 4000])
+
+      const order = (await orderHistory())[5001]
+      const { data: { history } } = await api.get(`/admin/orders/${order.id}/saleor-history`, admin)
+      expect(history.timeline.map((e: any) => [e.type, e.by, e.text])).toEqual([
+        ["placed", "Sita Rai", ""],
+        ["note_added", "Staff", "Call before delivery"],
+      ])
+      expect(history.payments.map((p: any) => [p.gateway, p.steps.length]).sort()).toEqual([
+        ["manual", 1],
+        ["mirumee.payments.dummy", 0],
+      ])
+      const [customer] = await graph("customer", ["id"], { email: "sita@example.com", has_account: true })
+      const note = await api.get(`/admin/customers/${customer.id}/saleor-history`, admin)
+      expect(note.data.history).toMatchObject({ note: "" })
+      const [arg] = await graph("product", ["metadata"], { handle: "argentina-home-26" })
+      expect(arg.metadata).toMatchObject({ saleor_id: "1", saleor_attributes: { Team: "Argentina, Messi" } })
     })
 
     stage("fills in payments and fulfillments on orders imported without them", async () => {
@@ -375,7 +409,7 @@ medusaIntegrationTestRunner({
       expect(orders.find((o) => o.display_id === 5002).status).toBe("completed")
       const late = (await orderHistory())[5002]
       expect([late.payment_status, late.fulfillment_status]).toEqual(["captured", "shipped"])
-      expect(late.payment_collections[0].payments[0].metadata.saleor_method).toBe("Esewa")
+      expect(late.payment_collections[0].payments[0].metadata.saleor_method).toBe("eSewa")
       // The password set by the first sign-in survived the update.
       expect((await signIn("sita@example.com", "old-password")).status).toBe(200)
     })
@@ -388,6 +422,13 @@ medusaIntegrationTestRunner({
         admin
       )
       expect(data.payment.refunds).toHaveLength(1)
+
+      // The next run must not wipe it.
+      const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
+      await pg("saleor_migration_entry").where("kind", "order").update({ data: null })
+      await run(["orders"])
+      const [payment] = (await orderHistory())[5001].payment_collections[0].payments
+      expect(payment.refunds.map((r: any) => r.amount)).toEqual([100])
     })
 
     it("migrates a store, then keeps it up to date", async () => {

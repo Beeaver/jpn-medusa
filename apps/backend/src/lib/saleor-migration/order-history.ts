@@ -1,3 +1,8 @@
+import {
+  PAYMENT_METHODS,
+  PaymentMethod,
+  readPaymentMethod,
+} from "../../modules/saleor-payments/methods"
 import type { SaleorFulfillment, SaleorOrder, SaleorOrderHistory, SaleorPayment } from "./source"
 
 const CENT = 0.005
@@ -19,6 +24,32 @@ export function paymentMethodName(gateway: string, methodType?: string | null): 
         : last.replace(/[-_]+/g, " ").trim()
   const label = name ? name[0].toUpperCase() + name.slice(1) : "Not recorded"
   return methodType ? `${label} (${methodType})` : label
+}
+
+/**
+ * How the customer paid. The gateway says it for online payments. For those
+ * recorded by hand it is on the order, or in the reference that staff typed.
+ */
+export function methodOf(
+  payment: Pick<SaleorPayment, "gateway" | "methodType" | "reference">,
+  details: Record<string, unknown> | null
+): { method: PaymentMethod; label: string } {
+  const chosen = Object.entries(details ?? {})
+    .filter(([key, value]) => /^(payment[\s_-]*)?method$/i.test(key) && typeof value === "string")
+    .map(([, value]) => value as string)
+  const method = readPaymentMethod(
+    payment.gateway,
+    payment.methodType,
+    ...chosen,
+    payment.reference
+  )
+  return {
+    method,
+    label:
+      method === "not-recorded"
+        ? paymentMethodName(payment.gateway, payment.methodType)
+        : PAYMENT_METHODS[method],
+  }
 }
 
 /** Short text values only, so one odd entry can't bloat the order. */

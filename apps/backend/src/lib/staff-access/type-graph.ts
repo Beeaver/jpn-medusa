@@ -15,7 +15,7 @@ export type TypeGraph = Map<string, Map<string, Set<string>>>
 
 /** Types that hold one order's data, or credentials. */
 const PRIVATE_TYPES =
-  /^(Order\w*|Return|Cart|CreditLine|LineItem\w*|ShippingMethod\w*|Payment|PaymentCollection|PaymentSession|Capture|Refund|Fulfillment|FulfillmentItem|FulfillmentLabel|FulfillmentAddress|AccountHolder|ApiKey|User|Invite|AuthIdentity|ProviderIdentity|WorkflowExecution|SaleorMigration\w*|Link\w*(Order|Cart|Return|AccountHolder|ApiKey)\w*)$/
+  /^(Order\w*|Return|Cart|CreditLine|LineItem\w*|ShippingMethod\w*|Payment|PaymentCollection|PaymentSession|Capture|Refund|Fulfillment|FulfillmentItem|FulfillmentLabel|FulfillmentAddress|AccountHolder|ApiKey|User|Invite|AuthIdentity|ProviderIdentity|WorkflowExecution|Saleor\w*|Link\w*(Order|Cart|Return|AccountHolder|ApiKey)\w*)$/
 
 /** Fields the module schemas leave out although the API serves them. */
 const EXTRA_FIELDS: [string, string, string][] = [

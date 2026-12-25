@@ -1,43 +1,68 @@
 import { defineWidgetConfig } from "@medusajs/admin-sdk"
 import type { AdminOrder, DetailWidgetProps } from "@medusajs/framework/types"
 import { Container, Heading, Text } from "@medusajs/ui"
+import { useQuery } from "@tanstack/react-query"
+import type { OrderArchive, PaymentAttempt, TimelineEntry } from "../../lib/saleor-archive/read"
+import { dateTime, Rows, text, words } from "../lib/saleor-history"
+import { adminFetch } from "../lib/staff-access"
 
 type Metadata = Record<string, unknown> | null | undefined
-
-const text = (value: unknown) =>
-  typeof value === "string" || typeof value === "number" ? String(value) : ""
-
-const words = (value: unknown) => {
-  const plain = text(value).replace(/[-_]+/g, " ")
-  return plain && plain[0].toUpperCase() + plain.slice(1)
-}
 
 const details = (value: unknown): [string, string][] =>
   value && typeof value === "object"
     ? Object.entries(value).map(([key, v]) => [words(key), text(v)])
     : []
 
-const Rows = ({ title, rows }: { title: string; rows: [string, string][] }) => (
-  <div className="flex flex-col gap-y-2 px-6 py-4">
-    <Text size="small" leading="compact" weight="plus">
-      {title}
-    </Text>
-    <dl className="grid grid-cols-[2fr_3fr] gap-x-4 gap-y-1">
-      {rows
-        .filter(([, value]) => value)
-        .map(([label, value]) => (
-          <div key={label} className="contents">
-            <dt className="txt-compact-small text-ui-fg-subtle">{label}</dt>
-            <dd className="txt-compact-small min-w-0 break-words">{value}</dd>
-          </div>
-        ))}
-    </dl>
-  </div>
+const Timeline = ({ entries }: { entries: TimelineEntry[] }) => (
+  <details className="px-6 py-4">
+    <summary className="cursor-pointer">
+      <Text as="span" size="small" leading="compact" weight="plus">
+        Timeline ({entries.length})
+      </Text>
+    </summary>
+    <ol className="mt-3 flex max-h-96 flex-col gap-y-3 overflow-y-auto">
+      {entries.map((entry, index) => (
+        <li key={index}>
+          <Text size="small" leading="compact">
+            {words(entry.type)}
+          </Text>
+          {entry.text && (
+            <Text size="small" className="whitespace-pre-line break-words">
+              {entry.text}
+            </Text>
+          )}
+          <Text size="xsmall" className="text-ui-fg-subtle">
+            {[dateTime(entry.at), entry.by].filter(Boolean).join(" · ")}
+          </Text>
+        </li>
+      ))}
+    </ol>
+  </details>
 )
+
+const attemptRows = (payment: PaymentAttempt): [string, string][] => [
+  ["Gateway", payment.gateway],
+  ["Status", words(payment.status)],
+  ["Amount", String(payment.amount)],
+  ["Reference", payment.reference],
+  ["Date", dateTime(payment.at)],
+  ...payment.steps.map((step): [string, string] => [
+    words(step.kind),
+    [String(step.amount), !step.ok && "failed", dateTime(step.at), step.message]
+      .filter(Boolean)
+      .join(" · "),
+  ]),
+]
 
 /** What Saleor knew about an imported order and Medusa has no place for. */
 const SaleorOrderHistory = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
   const metadata = order.metadata as Metadata
+  const { data } = useQuery({
+    queryKey: ["saleor-history", order.id],
+    queryFn: () =>
+      adminFetch<{ history: OrderArchive | null }>(`orders/${order.id}/saleor-history`),
+    enabled: !!metadata?.saleor_id,
+  })
   if (!metadata?.saleor_id) {
     return null
   }
@@ -48,6 +73,10 @@ const SaleorOrderHistory = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
   const fulfillments = (order.fulfillments ?? [])
     .map((fulfillment) => fulfillment.metadata as Metadata)
     .filter((m) => m?.saleor_id)
+  const archive = data?.history
+  // Attempts that took no money are not payments in Medusa.
+  const shown = new Set(payments.map((m) => text(m!.saleor_id)))
+  const attempts = (archive?.payments ?? []).filter((p) => !shown.has(p.id))
 
   return (
     <Container className="divide-y p-0">
@@ -59,6 +88,7 @@ const SaleorOrderHistory = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
         rows={[
           ["Number", text(metadata.saleor_number)],
           ["Status", words(metadata.saleor_status)],
+          ["Payment method", text(metadata.saleor_payment_method)],
           ["Payment status", words(metadata.saleor_payment_status)],
           ["Customer note", text(metadata.customer_note)],
           ...details(metadata.saleor_details),
@@ -83,6 +113,25 @@ const SaleorOrderHistory = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
           rows={[["Status", words(fulfillment!.saleor_status)]]}
         />
       ))}
+      {attempts.map((payment) => (
+        <Rows key={payment.id} title="Payment attempt" rows={attemptRows(payment)} />
+      ))}
+      {!!archive?.discounts.length && (
+        <Rows
+          title="Discounts"
+          rows={archive.discounts.map((d) => [
+            words(d.name) || "Discount",
+            [String(d.amount), d.reason].filter(Boolean).join(" · "),
+          ])}
+        />
+      )}
+      {!!archive?.invoices.length && (
+        <Rows
+          title="Invoices"
+          rows={archive.invoices.map((i) => [i.number || "Invoice", dateTime(i.at) || "Created"])}
+        />
+      )}
+      {!!archive?.timeline.length && <Timeline entries={archive.timeline} />}
     </Container>
   )
 }

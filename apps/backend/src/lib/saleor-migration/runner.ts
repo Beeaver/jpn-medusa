@@ -4,6 +4,7 @@ import { requireDatabase } from "./connection"
 import { describeError, emptyStep, StepContext, StepReport } from "./context"
 import { buildOverview } from "./overview"
 import { SaleorSource } from "./source"
+import { importArchive } from "./steps/archive"
 import { importCategories, importCollections } from "./steps/catalog"
 import { importChannels } from "./steps/channels"
 import { importCustomers } from "./steps/customers"
@@ -24,6 +25,7 @@ const RUNNERS: Record<StepName, (ctx: StepContext) => Promise<void>> = {
   images: copyImages,
   customers: importCustomers,
   orders: importOrders,
+  archive: importArchive,
   verify,
 }
 
