@@ -15,6 +15,7 @@ describe("findRule", () => {
 
   it("lets limited staff read shared data but not change it", () => {
     expect(findRule("GET", "/products/prod_1/variants")).toBeDefined()
+    expect(findRule("GET", "/channel-stock")).toBeDefined()
     expect(findRule("POST", "/products/prod_1")).toBeUndefined()
     expect(findRule("DELETE", "/customers/cus_1")).toBeUndefined()
   })
