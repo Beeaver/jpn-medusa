@@ -1,4 +1,4 @@
-import { listFilledCategories } from "@lib/data/catalogue"
+import { CategoryLink, listFilledCategories } from "@lib/data/catalogue"
 import { listCollections } from "@lib/data/collections"
 
 import type { MenuLink } from "@modules/layout/components/site-header"
@@ -9,8 +9,6 @@ const MAIN_CATEGORIES: Record<string, string | undefined> = {
   "boots-shoes": "Boots & Shoes",
   "world-cup-jersey-2026": "World Cup 2026",
 }
-/** The dropdown of the released header is a single column that doesn't scroll. */
-const MAX_LINKS = 10
 
 /** The main menu, with only links that have products behind them. */
 export async function getMainMenu(countryCode: string): Promise<MenuLink[]> {
@@ -21,12 +19,13 @@ export async function getMainMenu(countryCode: string): Promise<MenuLink[]> {
 
   const everyCategory = categories.flatMap(function withChildren(
     category
-  ): typeof categories {
+  ): CategoryLink[] {
     return [category, ...category.children.flatMap(withChildren)]
   })
-  const toLink = ({ name, handle }: { name: string; handle: string }) => ({
+  const toLink = ({ name, handle, children }: CategoryLink): MenuLink => ({
     title: name,
     path: `/categories/${handle}`,
+    children: children.map(toLink),
   })
   const collectionLink = (handle: string) =>
     collections
@@ -42,17 +41,14 @@ export async function getMainMenu(countryCode: string): Promise<MenuLink[]> {
         .map((category) => ({
           ...toLink(category),
           ...(title && { title }),
-          children: category.children.slice(0, MAX_LINKS).map(toLink),
         }))
     ),
     ...collectionLink("featured-products"),
     {
       title: "All Categories",
       path: "/categories",
-      children: categories
-        .filter(({ handle }) => !(handle in MAIN_CATEGORIES))
-        .slice(0, MAX_LINKS)
-        .map(toLink),
+      children: categories.map(toLink),
+      isWide: true,
     },
   ]
 }

@@ -24,6 +24,7 @@ export default function ProductRail({
       sectionId={id}
       title={title}
       itemCount={products.length}
+      extra={{ motion: "subtle" }}
       button={
         viewAllPath ? [{ label: "View all", path: toPath(viewAllPath) }] : null
       }

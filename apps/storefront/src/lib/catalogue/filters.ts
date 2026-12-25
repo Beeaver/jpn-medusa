@@ -170,6 +170,20 @@ export function getFacets(
   })
 }
 
+const PRICE_STEP = 100
+
+/** The lowest and highest price, rounded outwards for the slider. */
+export function getPriceRange(items: CatalogueItem[]): [number, number] {
+  const prices = items.map(({ card }) => card.price)
+
+  return prices.length
+    ? [
+        Math.floor(Math.min(...prices) / PRICE_STEP) * PRICE_STEP,
+        Math.ceil(Math.max(...prices) / PRICE_STEP) * PRICE_STEP,
+      ]
+    : [0, 0]
+}
+
 /**
  * By price, or newest first with sold out products at the end. Equal products
  * keep a fixed order, so that none shows twice while scrolling.

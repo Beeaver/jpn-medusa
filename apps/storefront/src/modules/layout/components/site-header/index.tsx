@@ -10,7 +10,13 @@ import { ReactNode, useMemo } from "react"
 
 type NavParent = NavigationItem["parent"]
 
-export type MenuLink = { title: string; path: string; children?: MenuLink[] }
+export type MenuLink = {
+  title: string
+  path: string
+  children?: MenuLink[]
+  /** Opens over the full width, in columns. */
+  isWide?: boolean
+}
 
 /** Site header, from the xsite Sports package. */
 export default function SiteHeader({
@@ -24,44 +30,34 @@ export default function SiteHeader({
   const { phone } = getSiteContent(useParams().countryCode)
 
   const navigation = useMemo(() => {
-    const item = (
-      id: string,
-      title: string,
-      path: string,
-      order: number,
+    // The header takes a flat list, in which children name their parent.
+    const toItems = (
+      links: MenuLink[],
       parent: NavParent = null
-    ): NavigationItem => ({
-      documentId: id,
-      title,
-      type: "WRAPPER",
-      path: toPath(path),
-      externalPath: null,
-      uiRouterKey: id,
-      menuAttached: true,
-      order,
-      collapsed: false,
-      additionalFields: {},
-      audience: [],
-      autoSync: false,
-      parent,
-      items: null,
-    })
+    ): NavigationItem[] =>
+      links.flatMap(({ title, path, children = [], isWide }, order) => {
+        // A category can be in the menu more than once.
+        const id = `${parent?.documentId ?? ""} ${path}`
+        const item: NavigationItem = {
+          documentId: id,
+          title,
+          type: "WRAPPER",
+          path: toPath(path),
+          externalPath: null,
+          uiRouterKey: id,
+          menuAttached: true,
+          order,
+          collapsed: false,
+          additionalFields: isWide ? { dropdown: "mega" } : {},
+          audience: [],
+          autoSync: false,
+          parent,
+          items: null,
+        }
+        return [item, ...toItems(children, item)]
+      })
 
-    return menu.flatMap(({ title, path, children = [] }, index) => {
-      const parent = item(path, title, path, index)
-      return [
-        parent,
-        ...children.map((child, childIndex) =>
-          item(
-            `${path} ${child.path}`,
-            child.title,
-            child.path,
-            childIndex,
-            parent
-          )
-        ),
-      ]
-    })
+    return toItems(menu)
   }, [menu, toPath])
 
   return (
@@ -89,6 +85,9 @@ export default function SiteHeader({
         searchPlaceholder: "Search kits, boots, clubs…",
         searchHref: toPath("/products"),
         userHref: toPath("/account"),
+        navTone: "primary",
+        scrollBehavior: "hide-on-scroll",
+        viewAllLabel: "See all categories",
       }}
       cartAction={cartAction}
       // The header links to /wishlist by default. There is no wishlist yet.

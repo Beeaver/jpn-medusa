@@ -4,7 +4,11 @@ type SiteContent = {
   email?: string
   hours: string[]
   locations: { name: string; address: string; mapUrl: string }[]
-  socials: { label: string; url: string }[]
+  socials: {
+    platform: "facebook" | "instagram" | "youtube" | "tiktok"
+    label: string
+    url: string
+  }[]
   /** Delivery and payment facts shown under "Add to bag". */
   trust: { id: string; text: string }[]
   paymentMethods: string[]
@@ -13,25 +17,40 @@ type SiteContent = {
 export const TAGLINE =
   "Your ultimate destination for premium sports jerseys and apparels."
 
-export const APPS = [
+export const APP_LINKS = [
   {
-    label: "App Store",
-    url: "https://apps.apple.com/us/app/jersey-pasal-nepal/id6745792783",
+    id: "ios",
+    store: "app-store" as const,
+    href: "https://apps.apple.com/us/app/jersey-pasal-nepal/id6745792783",
   },
   {
-    label: "Google Play",
-    url: "https://play.google.com/store/apps/details?id=com.beeaver.jerseypasalmobileapplication",
+    id: "android",
+    store: "google-play" as const,
+    href: "https://play.google.com/store/apps/details?id=com.beeaver.jerseypasalmobileapplication",
   },
 ]
 
-const SOCIALS = [
-  { label: "Facebook", url: "https://www.facebook.com/jerseypasalnepal" },
+const SOCIALS: SiteContent["socials"] = [
   {
+    platform: "facebook",
+    label: "Facebook",
+    url: "https://www.facebook.com/jerseypasalnepal",
+  },
+  {
+    platform: "instagram",
     label: "Instagram",
     url: "https://www.instagram.com/jerseypasalnepal_store/",
   },
-  { label: "YouTube", url: "https://www.youtube.com/@jerseypasalnepal" },
-  { label: "TikTok", url: "https://www.tiktok.com/@jerseypasalnepal" },
+  {
+    platform: "youtube",
+    label: "YouTube",
+    url: "https://www.youtube.com/@jerseypasalnepal",
+  },
+  {
+    platform: "tiktok",
+    label: "TikTok",
+    url: "https://www.tiktok.com/@jerseypasalnepal",
+  },
 ]
 
 /** Contact details per channel, as shown on the Saleor storefront. */
