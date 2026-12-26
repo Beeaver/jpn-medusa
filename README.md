@@ -129,10 +129,13 @@ an account. Passwords still work, including those from Saleor.
   `stale-token.ts` checks this on every Store API request with a customer token.
 - **Guest orders** with that email join the account at sign-in, and the latest
   delivery address is saved if the account has none.
-- **Checkout** repeats a signed-in customer's latest order: address, delivery and
-  payment are filled in and it opens at the review. If that delivery option isn't
-  offered for the bag, or the order came from Saleor, it opens at the first step.
-  Nothing is ordered or paid before "Place order".
+- **Checkout** is one page (`layout="single"` of checkout1). For a signed-in customer
+  it is filled in like their latest order: address, delivery and payment. If that
+  delivery option isn't offered for the bag, or the order came from Saleor, they
+  choose the delivery themselves.
+- **Buy now** on the product page adds the item and opens checkout, together with
+  anything already in the bag. If the bag has a problem, it opens the bag instead.
+- Nothing is ordered or paid before "Place order".
 
 ## Team jersey orders
 
