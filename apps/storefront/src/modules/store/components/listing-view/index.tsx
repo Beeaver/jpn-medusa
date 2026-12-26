@@ -38,7 +38,7 @@ export default function ListingView({
 
   return (
     <div
-      className="content-container py-6 md:grid md:grid-cols-[15rem_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-10"
+      className="content-container py-6 md:grid md:grid-cols-[17rem_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-10"
       data-testid="category-container"
     >
       <div className="md:col-start-2">{heading}</div>
@@ -73,7 +73,7 @@ export default function ListingView({
           />
         </div>
         {active.length > 0 && (
-          <div className="mb-5 text-sm" data-testid="active-filters">
+          <div className="mb-5" data-testid="active-filters">
             <ActiveFilters
               active={active.map(({ id, label, remove }) => ({
                 id,

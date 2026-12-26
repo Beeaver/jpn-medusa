@@ -86,7 +86,6 @@ export default function SiteHeader({
         searchHref: toPath("/products"),
         userHref: toPath("/account"),
         navTone: "primary",
-        scrollBehavior: "hide-on-scroll",
         viewAllLabel: "See all categories",
       }}
       cartAction={cartAction}
