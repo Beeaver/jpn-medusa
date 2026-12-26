@@ -50,6 +50,9 @@ const CHANNEL_OF: Record<OrderRecord, string> = {
   reservation: `select o.sales_channel_id from reservation_item ri
     join order_item x on x.item_id = ri.line_item_id
     ${LIVE_ORDER} where ri.id = ?`,
+  team_order: `select o.sales_channel_id from team_order t
+    join order_cart x on x.cart_id = t.cart_id and x.deleted_at is null
+    ${LIVE_ORDER} where t.id = ? and t.deleted_at is null`,
 }
 const CHANNEL_OF_LINE_ITEM = `select o.sales_channel_id from order_item x ${LIVE_ORDER} where x.item_id = ?`
 

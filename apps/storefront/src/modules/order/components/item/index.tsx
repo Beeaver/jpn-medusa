@@ -1,3 +1,4 @@
+import { getTeamName, getTeamOrderId } from "@lib/util/team"
 import { HttpTypes } from "@medusajs/types"
 import { Table, Text } from "@modules/common/components/ui"
 
@@ -27,7 +28,23 @@ const Item = ({ item, currencyCode }: ItemProps) => {
         >
           {item.product_title}
         </Text>
-        <LineItemOptions variant={item.variant} data-testid="product-variant" />
+        {item.variant ? (
+          <LineItemOptions
+            variant={item.variant}
+            data-testid="product-variant"
+          />
+        ) : (
+          getTeamOrderId(item) && (
+            <Text className="text-ui-fg-subtle">
+              We&apos;ll send you a link to fill in names, numbers and sizes.
+            </Text>
+          )
+        )}
+        {getTeamName(item) && (
+          <Text className="text-ui-fg-subtle">
+            Team order: {getTeamName(item)}
+          </Text>
+        )}
       </Table.Cell>
 
       <Table.Cell className="!pr-0">

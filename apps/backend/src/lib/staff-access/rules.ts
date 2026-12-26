@@ -13,6 +13,7 @@ export type OrderRecord =
   | "payment_collection"
   | "fulfillment"
   | "reservation"
+  | "team_order"
 
 export type Rule = {
   methods: string[]
@@ -113,6 +114,10 @@ export const RULES: Rule[] = [
   { methods: ["POST"], path: "payment-collections", bodyOrder: true, aboutOrder: true },
   ...byId("payment-collections", "payment_collection"),
   ...byId("fulfillments", "fulfillment"),
+
+  // The list route itself leaves out team orders of other channels.
+  { methods: ["GET"], path: "team-orders", aboutOrder: true },
+  ...byId("team-orders", "team_order"),
 
   // Setting stock aside for an order is part of handling the order.
   { methods: ["POST"], path: "reservations", special: "reservation" },

@@ -12,6 +12,8 @@ type ProductTemplateProps = {
   countryCode: string
   images: HttpTypes.StoreProductImage[]
   selectedVariantId?: string
+  /** It can be ordered for a team, with names and numbers. */
+  isTeamJersey?: boolean
 }
 
 const ProductTemplate: React.FC<ProductTemplateProps> = ({
@@ -19,6 +21,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
   countryCode,
   images,
   selectedVariantId,
+  isTeamJersey,
 }) => {
   // A product without a price here is not sold in this store.
   if (!product?.id || !getDisplayPrice(product)) {
@@ -31,6 +34,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
         product={product}
         images={images}
         initialVariantId={selectedVariantId}
+        isTeamJersey={isTeamJersey}
       />
       <Suspense fallback={<SkeletonRelatedProducts />}>
         <RelatedProducts productId={product.id} countryCode={countryCode} />

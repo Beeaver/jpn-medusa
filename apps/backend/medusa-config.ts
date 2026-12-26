@@ -118,6 +118,7 @@ module.exports = defineConfig({
     ...redisModules,
     fileModule,
     { resolve: "./src/modules/staff-access" },
+    { resolve: "./src/modules/team-orders" },
     { resolve: "./src/modules/email-sign-in" },
     {
       resolve: "@medusajs/medusa/notification",

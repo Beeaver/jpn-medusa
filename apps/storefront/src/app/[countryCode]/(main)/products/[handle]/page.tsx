@@ -1,6 +1,7 @@
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { listProducts } from "@lib/data/products"
+import { getTeamSetup } from "@lib/data/team"
 import { getRegion } from "@lib/data/regions"
 import ProductTemplate from "@modules/products/templates"
 import { HttpTypes } from "@medusajs/types"
@@ -77,6 +78,7 @@ export default async function ProductPage(props: Props) {
   }
 
   const images = getImagesForVariant(pricedProduct, selectedVariantId)
+  const { products: teamProducts } = await getTeamSetup(params.countryCode)
 
   return (
     <ProductTemplate
@@ -84,6 +86,7 @@ export default async function ProductPage(props: Props) {
       countryCode={params.countryCode}
       images={images ?? []}
       selectedVariantId={selectedVariantId}
+      isTeamJersey={!!teamProducts[pricedProduct.id]}
     />
   )
 }
