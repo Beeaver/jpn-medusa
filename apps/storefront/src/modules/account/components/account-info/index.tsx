@@ -112,10 +112,11 @@ const AccountInfo = ({
         <Disclosure.Panel
           static
           className={clx(
-            "transition-[max-height,opacity] duration-300 ease-in-out overflow-visible",
+            "transition-[max-height,opacity,visibility] duration-300 ease-in-out overflow-visible",
             {
               "max-h-[1000px] opacity-100": state,
-              "max-h-0 opacity-0": !state,
+              // Out of reach while closed: it lies over the next section.
+              "invisible max-h-0 opacity-0": !state,
             }
           )}
         >

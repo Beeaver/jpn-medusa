@@ -51,8 +51,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           </ValidatedField>
           <label
             htmlFor={name}
-            onClick={() => inputRef.current?.focus()}
-            className="flex items-center justify-center mx-3 px-1 transition-all absolute duration-300 top-3 -z-1 origin-0 text-ui-fg-subtle"
+            className="pointer-events-none flex items-center justify-center mx-3 px-1 transition-all absolute duration-300 top-3 origin-0 text-ui-fg-subtle"
           >
             {label}
             {required && <span className="text-rose-500">*</span>}

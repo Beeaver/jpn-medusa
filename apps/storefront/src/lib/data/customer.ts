@@ -2,7 +2,6 @@
 
 import { localizedPath } from "@lib/util/localized-path"
 import { sdk } from "@lib/config"
-import medusaError from "@lib/util/medusa-error"
 import { HttpTypes } from "@medusajs/types"
 import { FetchError } from "@medusajs/js-sdk"
 import { revalidateTag } from "next/cache"
@@ -75,20 +74,21 @@ export const retrieveCustomer =
       .catch(() => null)
   }
 
-export const updateCustomer = async (body: HttpTypes.StoreUpdateCustomer) => {
+export const updateCustomer = async (
+  body: HttpTypes.StoreUpdateCustomer
+): Promise<{ success: boolean; error: string | null }> => {
   const headers = {
     ...(await getAuthHeaders()),
   }
 
-  const updateRes = await sdk.store.customer
-    .update(body, {}, headers)
-    .then(({ customer }) => customer)
-    .catch(medusaError)
+  try {
+    await sdk.store.customer.update(body, {}, headers)
+  } catch (error) {
+    return { success: false, error: toMessage(error) }
+  }
 
-  const cacheTag = await getCacheTag("customers")
-  revalidateTag(cacheTag)
-
-  return updateRes
+  revalidateTag(await getCacheTag("customers"))
+  return { success: true, error: null }
 }
 
 export async function signup(
