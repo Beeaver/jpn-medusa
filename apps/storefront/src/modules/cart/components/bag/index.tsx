@@ -1,5 +1,6 @@
 "use client"
 
+import { OFFLINE_ERROR } from "@lib/constants"
 import {
   ActionResult,
   changeBagQuantity,
@@ -22,10 +23,16 @@ type BagProps = {
   /** Current stock per variant, when it is known. */
   limits?: Record<string, number>
   drawer?: { open: boolean; onClose: () => void }
+  isLoading?: boolean
 }
 
 /** Bag contents, as a page or a drawer: maps a Medusa cart onto xsite cart1. */
-export default function Bag({ cart: pageCart, limits, drawer }: BagProps) {
+export default function Bag({
+  cart: pageCart,
+  limits,
+  drawer,
+  isLoading,
+}: BagProps) {
   const router = useRouter()
   const { countryCode } = useParams()
   const toPath = useLocalizedPath()
@@ -38,8 +45,7 @@ export default function Bag({ cart: pageCart, limits, drawer }: BagProps) {
   const run = async (action: () => Promise<ActionResult>) => {
     const result = await action().catch(
       (): ActionResult => ({
-        error:
-          "We couldn't reach the store. Check your connection and try again.",
+        error: OFFLINE_ERROR,
       })
     )
 
@@ -66,6 +72,7 @@ export default function Bag({ cart: pageCart, limits, drawer }: BagProps) {
       currency={cart?.currency_code ?? ""}
       locale={getChannelLocale(countryCode)}
       linkComponent={Link}
+      loading={isLoading}
       error={problem}
       emptyAction={
         <LocalizedClientLink
@@ -102,7 +109,7 @@ export default function Bag({ cart: pageCart, limits, drawer }: BagProps) {
         checkout: "Go to checkout",
         empty: "Your bag is empty.",
         close: "Close bag",
-        pending: "Updating your bag…",
+        pending: isLoading ? "Loading your bag…" : "Updating your bag…",
       }}
     />
   )

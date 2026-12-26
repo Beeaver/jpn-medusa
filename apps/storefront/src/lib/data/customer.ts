@@ -26,6 +26,12 @@ export type CustomerAuthState =
   | { state: "success" }
   | null
 
+/** The backend's own message, or a general one when it didn't answer. */
+const toMessage = (error: unknown) =>
+  (error as FetchError).status
+    ? (error as FetchError).message
+    : "Something went wrong. Please try again."
+
 // Requests a verification email for the given customer. The request must be
 // authenticated with a token tied to the auth identity (the token returned by
 // register or by a login that requires verification).
@@ -111,7 +117,7 @@ export async function signup(
       fetchError.statusText !== "Unauthorized" ||
       fetchError.message !== "Identity with email already exists"
     ) {
-      return { state: "error", error: String(error) }
+      return { state: "error", error: toMessage(error) }
     }
   }
 
@@ -147,7 +153,7 @@ async function completeLogin(
   try {
     result = await sdk.auth.login("customer", "emailpass", { email, password })
   } catch (error) {
-    return { state: "error", error: String(error) }
+    return { state: "error", error: toMessage(error) }
   }
 
   // A `location` is returned by third-party auth providers, which this flow
@@ -213,7 +219,7 @@ async function completeLogin(
         password,
       })) as string
     } catch (error) {
-      return { state: "error", error: String(error) }
+      return { state: "error", error: toMessage(error) }
     }
 
     await removePendingCustomer()
@@ -227,7 +233,7 @@ async function completeLogin(
   try {
     await transferCart()
   } catch (error) {
-    return { state: "error", error: String(error) }
+    return { state: "error", error: toMessage(error) }
   }
 
   return { state: "success" }
@@ -244,7 +250,7 @@ export async function confirmEmailVerification(
     await sdk.auth.verification.confirm({ code: token })
     return { success: true }
   } catch (error) {
-    return { success: false, error: String(error) }
+    return { success: false, error: toMessage(error) }
   }
 }
 
@@ -313,18 +319,18 @@ export const addCustomerAddress = async (
       return { success: true, error: null }
     })
     .catch((err) => {
-      return { success: false, error: err.toString() }
+      return { success: false, error: toMessage(err) }
     })
 }
 
 export const deleteCustomerAddress = async (
   addressId: string
-): Promise<void> => {
+): Promise<{ success: boolean; error: string | null }> => {
   const headers = {
     ...(await getAuthHeaders()),
   }
 
-  await sdk.store.customer
+  return sdk.store.customer
     .deleteAddress(addressId, headers)
     .then(async () => {
       const customerCacheTag = await getCacheTag("customers")
@@ -332,7 +338,7 @@ export const deleteCustomerAddress = async (
       return { success: true, error: null }
     })
     .catch((err) => {
-      return { success: false, error: err.toString() }
+      return { success: false, error: toMessage(err) }
     })
 }
 
@@ -377,6 +383,6 @@ export const updateCustomerAddress = async (
       return { success: true, error: null }
     })
     .catch((err) => {
-      return { success: false, error: err.toString() }
+      return { success: false, error: toMessage(err) }
     })
 }

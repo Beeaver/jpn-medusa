@@ -1,15 +1,14 @@
-import { Container } from "@modules/common/components/ui"
+import { Skeleton } from "@xsite/common/client"
 
-const SkeletonProductPreview = () => {
-  return (
-    <div className="animate-pulse">
-      <Container className="aspect-[9/16] w-full bg-gray-100 bg-ui-bg-subtle" />
-      <div className="flex justify-between text-base-regular mt-2">
-        <div className="w-2/5 h-6 bg-gray-100"></div>
-        <div className="w-1/5 h-6 bg-gray-100"></div>
-      </div>
+/** Same size as a product card. */
+const SkeletonProductPreview = () => (
+  <div className="flex flex-col gap-2 border border-border p-2.5">
+    <Skeleton className="aspect-square w-full" />
+    <div className="h-11">
+      <Skeleton className="h-3.5 w-4/5" />
     </div>
-  )
-}
+    <Skeleton className="h-5 w-16" />
+  </div>
+)
 
 export default SkeletonProductPreview
