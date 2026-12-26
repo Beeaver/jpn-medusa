@@ -31,6 +31,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
   isActive = false,
 }) => {
   const [removing, setRemoving] = useState(false)
+  const [removed, setRemoved] = useState(false)
   const [removeError, setRemoveError] = useState<string | null>(null)
   const [successState, setSuccessState] = useState(false)
   const { state, open, close: closeModal } = useToggleState(false)
@@ -67,12 +68,16 @@ const EditAddress: React.FC<EditAddressProps> = ({
   const removeAddress = async () => {
     setRemoving(true)
     setRemoveError(null)
-    const { error } = await deleteCustomerAddress(address.id).catch(() => ({
-      error: OFFLINE_ERROR,
-    }))
+    const { success, error } = await deleteCustomerAddress(address.id).catch(
+      () => ({ success: false, error: OFFLINE_ERROR })
+    )
+    setRemoved(success)
     setRemoveError(error)
     setRemoving(false)
   }
+
+  // The refreshed list can arrive late, so don't wait for it.
+  if (removed) return null
 
   return (
     <>
