@@ -4,6 +4,7 @@ import {
 } from "@medusajs/framework/http"
 import { dropStaleCustomerToken } from "../lib/email-sign-in/stale-token"
 import { staffAccessGuard } from "../lib/staff-access/guard"
+import { designUpload } from "../lib/team-orders/upload"
 import { teamLineGuard } from "../lib/team-orders/guard"
 import { SendSignInCode, VerifySignInCode } from "./store/sign-in-code/validators"
 
@@ -13,6 +14,11 @@ export default defineMiddlewares({
       // No method: such middlewares run before all route validators.
       matcher: "/admin{*splat}",
       middlewares: [staffAccessGuard],
+    },
+    {
+      matcher: "/admin/team-orders/:id/designs",
+      method: ["POST"],
+      middlewares: [designUpload],
     },
     {
       matcher: "/store/carts{*splat}",

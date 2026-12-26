@@ -16,6 +16,7 @@ import { useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import type { TeamOrderDetail } from "../../../../lib/team-orders/orders"
 import type { TeamPlayer } from "../../../../lib/team-orders/rules"
+import { TeamDesign, useConversation } from "../../../components/team-design"
 import { adminFetch } from "../../../lib/staff-access"
 import {
   downloadPlayers,
@@ -83,6 +84,11 @@ const TeamOrderPage = () => {
       {!team.sizes_on_order && !team.order.canceled && (
         <DetailsLink team={team} action={action} />
       )}
+      <TeamDesign
+        id={team.id}
+        customer={team.order.customer}
+        isDone={team.status === "done"}
+      />
       <Players key={team.revision} team={team} action={action} />
       {!!team.players.length && <Preview team={team} />}
     </div>
@@ -216,9 +222,14 @@ const Players = ({
   action: Action
 }) => {
   const prompt = usePrompt()
+  const { data: conversation } = useConversation(team.id)
+  /** The customer approved the design, and the list with it. */
+  const isLocked =
+    conversation?.approved_version != null && team.status !== "collecting"
   const [rows, setRows] = useState(team.players)
   const [dirty, setDirty] = useState(false)
-  const editable = team.status !== "done" && !team.order.canceled
+  const editable =
+    team.status !== "done" && !team.order.canceled && !isLocked
   /** Sizes on the order are changed there, with their stock and price. */
   const canResize = editable && !team.sizes_on_order
 
@@ -267,6 +278,20 @@ const Players = ({
         },
       }
     )
+  }
+  const print = async () => {
+    if (
+      conversation?.latest_version != null &&
+      conversation.approved_version === null &&
+      !(await prompt({
+        title: "Print without an approval?",
+        description: "The customer hasn't approved the latest design yet.",
+        confirmText: "Start printing",
+      }))
+    ) {
+      return
+    }
+    setStatus("printing", "Marked as printing")
   }
   const setStatus = (status: string, done: string) =>
     action.mutate({ path: "status", body: { status }, done })
@@ -323,7 +348,7 @@ const Players = ({
             <Button
               size="small"
               isLoading={action.isPending}
-              onClick={() => setStatus("printing", "Marked as printing")}
+              onClick={print}
             >
               Start printing
             </Button>
@@ -508,6 +533,12 @@ const Players = ({
             Add player
           </Button>
         </div>
+      )}
+      {isLocked && team.status !== "done" && !team.order.canceled && (
+        <Text size="small" className="text-ui-fg-subtle px-6 py-3">
+          The customer approved the design, so this list is locked. Reopen the
+          design to change it.
+        </Text>
       )}
       {editable && team.sizes_on_order && (
         <Text size="small" className="text-ui-fg-subtle px-6 py-3">

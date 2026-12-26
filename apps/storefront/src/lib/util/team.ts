@@ -51,6 +51,33 @@ export type BagTeamOrder = {
   players: TeamPlayer[]
 }
 
+export type TeamEntry = {
+  id: string
+  author: "shop" | "customer"
+  kind: "message" | "design" | "changes" | "approval" | "reopened"
+  text: string | null
+  images: string[]
+  version: number | null
+  created_at: string
+}
+
+/** What the shop and the customer said about the design. */
+export type TeamConversation = {
+  entries: TeamEntry[]
+  latest_version: number | null
+  approved_version: number | null
+  /** Nothing can be added. */
+  closed: boolean
+  list_locked: boolean
+}
+
+export type TeamAnswer =
+  | { kind: "message"; text: string }
+  | { kind: "changes"; text: string; version: number }
+  | { kind: "approval"; version: number }
+
+export const MAX_TEXT = 2000
+
 /** A team order in the signed-in customer's own order. */
 export type CustomerTeamOrder = {
   id: string
@@ -60,6 +87,7 @@ export type CustomerTeamOrder = {
   filled: number
   jerseys: (TeamJersey & { quantity: number })[]
   players: TeamPlayer[]
+  conversation: TeamConversation
 }
 
 /** What the team sees behind its link. */
@@ -68,6 +96,8 @@ export type TeamLink = {
   order_number: number
   expires_at: string
   submitted: boolean
+  /** The design is approved, so the list is read-only. */
+  locked: boolean
   revision: number
   jerseys: (TeamJersey & { quantity: number })[]
   players: TeamPlayer[]

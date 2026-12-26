@@ -14,7 +14,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import type { TeamOrderList } from "../../../lib/team-orders/orders"
 import type { TeamStatus } from "../../../lib/team-orders/rules"
 import { adminFetch, Channel, useMyAccess } from "../../lib/staff-access"
-import { STATUS_LABELS, TeamStatusBadge } from "../../lib/team-orders"
+import { DesignBadge, STATUS_LABELS, TeamStatusBadge } from "../../lib/team-orders"
 
 const PAGE_SIZE = 20
 const ALL = "all"
@@ -137,6 +137,7 @@ const TeamOrdersPage = () => {
                 <Table.HeaderCell>Customer</Table.HeaderCell>
                 <Table.HeaderCell>Channel</Table.HeaderCell>
                 <Table.HeaderCell>Status</Table.HeaderCell>
+                <Table.HeaderCell>Design</Table.HeaderCell>
                 <Table.HeaderCell className="text-right">
                   Jerseys
                 </Table.HeaderCell>
@@ -168,6 +169,9 @@ const TeamOrdersPage = () => {
                   <Table.Cell>{channelName(team.sales_channel_id)}</Table.Cell>
                   <Table.Cell className="whitespace-nowrap">
                     <TeamStatusBadge {...team} />
+                  </Table.Cell>
+                  <Table.Cell className="whitespace-nowrap">
+                    <DesignBadge design={team.design} />
                   </Table.Cell>
                   <Table.Cell className="whitespace-nowrap text-right">
                     {team.goalkeepers

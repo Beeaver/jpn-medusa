@@ -5,6 +5,7 @@ import {
   MedusaError,
   Modules,
 } from "@medusajs/framework/utils"
+import { canSendEmail } from "../email/layout"
 import { signInEmail } from "./email"
 import {
   EXPIRES_IN_MINUTES,
@@ -27,10 +28,7 @@ const TABLE = "email_sign_in_request"
 const BAD_CODE = "That code is wrong or has expired. Check it, or ask for a new one."
 const BAD_LINK = "This sign-in link has expired or was already used. Please ask for a new one."
 
-/** Whether this server can send the emails. Development prints them. */
-export const isEmailSignInAvailable = () =>
-  process.env.NODE_ENV !== "production" ||
-  !!(process.env.SMTP_HOST && process.env.SMTP_FROM)
+export const isEmailSignInAvailable = canSendEmail
 
 const secretKey = (container: MedusaContainer) =>
   String(

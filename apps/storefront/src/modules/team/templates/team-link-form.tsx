@@ -41,7 +41,7 @@ export default function TeamLinkForm({
   const [team, setTeam] = useState(initialTeam)
   const [rows, setRows] = useState(() => toRows(initialTeam))
   const [step, setStep] = useState<"edit" | "check" | "sent">(
-    initialTeam.submitted ? "sent" : "edit"
+    initialTeam.submitted || initialTeam.locked ? "sent" : "edit"
   )
   const [pending, setPending] = useState<"save" | "send">()
   const [error, setError] = useState<string>()
@@ -197,23 +197,27 @@ export default function TeamLinkForm({
             <div role="status" className="border border-border bg-muted p-4">
               <p className="font-semibold">Your list is with the shop.</p>
               <p className="text-sm text-muted-foreground">
-                You can still change it until we confirm it for printing.
+                {team.locked
+                  ? "The design is approved, so the list can't change any more. Contact us if something is wrong."
+                  : "You can still change it until we confirm it for printing."}
               </p>
             </div>
           )}
           <TeamPreview jerseys={team.jerseys} players={players} />
           <ErrorMessage error={error} />
           <div className="flex flex-col-reverse gap-3 sm:flex-row">
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className="h-12 rounded-none"
-              disabled={!!pending}
-              onClick={() => goTo("edit")}
-            >
-              Change the list
-            </Button>
+            {!team.locked && (
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="h-12 rounded-none"
+                disabled={!!pending}
+                onClick={() => goTo("edit")}
+              >
+                Change the list
+              </Button>
+            )}
             {step === "check" && (
               <Button
                 type="button"
