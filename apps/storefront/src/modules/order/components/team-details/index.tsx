@@ -111,7 +111,11 @@ export default function TeamDetails({
           </div>
         )
       })}
-      <TeamConversation id={team.id} conversation={team.conversation} />
+      <TeamConversation
+        id={team.id}
+        orderId={order.id}
+        conversation={team.conversation}
+      />
     </section>
   ))
 }

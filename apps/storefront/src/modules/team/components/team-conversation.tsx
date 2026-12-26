@@ -1,7 +1,7 @@
 "use client"
 
 import { OFFLINE_ERROR } from "@lib/constants"
-import { answerShop } from "@lib/data/team"
+import { answerShop, listOrderTeams } from "@lib/data/team"
 import {
   MAX_TEXT,
   TeamAnswer,
@@ -16,8 +16,7 @@ import {
   ValidatedForm,
 } from "@xsite/common/client"
 import Image from "next/image"
-import { useRouter } from "next/navigation"
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 const REFRESH_MS = 30_000
 
@@ -81,12 +80,13 @@ const Entry = ({ entry }: { entry: TeamEntry }) => {
 /** Designs from the shop, which the customer approves or sends back. */
 export default function TeamConversation({
   id,
+  orderId,
   conversation: loaded,
 }: {
   id: string
+  orderId: string
   conversation: Conversation
 }) {
-  const router = useRouter()
   const [conversation, setConversation] = useState(loaded)
   const [mode, setMode] = useState<"message" | "changes" | "approval">(
     "message"
@@ -96,23 +96,30 @@ export default function TeamConversation({
   const [error, setError] = useState<string>()
   const field = useRef<HTMLTextAreaElement>(null)
   const isPending = useRef(false)
+  const answers = useRef(0)
 
-  // A refresh of the page brings what the shop added meanwhile.
-  useEffect(() => setConversation(loaded), [loaded])
+  // Not router.refresh(): without a connection that reloads the whole page, and
+  // what was typed is lost.
+  const refresh = useCallback(async () => {
+    if (document.visibilityState !== "visible" || isPending.current) return
+    const before = answers.current
+    const teams = await listOrderTeams(orderId).catch(() => undefined)
+    const team = teams?.find((team) => team.id === id)
+    // An answer sent meanwhile knows more than this.
+    if (team && before === answers.current) {
+      setConversation(team.conversation)
+    }
+  }, [id, orderId])
+
   useEffect(() => {
     if (conversation.closed) return
-    const refresh = () => {
-      if (document.visibilityState === "visible" && !isPending.current) {
-        router.refresh()
-      }
-    }
     const timer = setInterval(refresh, REFRESH_MS)
     document.addEventListener("visibilitychange", refresh)
     return () => {
       clearInterval(timer)
       document.removeEventListener("visibilitychange", refresh)
     }
-  }, [conversation.closed, router])
+  }, [conversation.closed, refresh])
 
   const { entries, latest_version, approved_version, closed } = conversation
   // An answer is about the version that was on the page when it was started, so
@@ -132,6 +139,7 @@ export default function TeamConversation({
   const send = async (answer: TeamAnswer) => {
     if (isPending.current) return
     isPending.current = true
+    answers.current += 1
     setPending(true)
     setError(undefined)
     const result = await answerShop(id, answer).catch(() => ({
@@ -143,13 +151,12 @@ export default function TeamConversation({
     if (!result.conversation) {
       setError(result.error)
       // There may be a newer design, or the shop may have closed this.
-      router.refresh()
+      refresh()
       return
     }
     setConversation(result.conversation)
     setMode("message")
     if (answer.kind !== "approval") setText("")
-    router.refresh()
   }
 
   const open = (next: typeof mode) => {
