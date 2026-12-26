@@ -118,6 +118,7 @@ module.exports = defineConfig({
     ...redisModules,
     fileModule,
     { resolve: "./src/modules/staff-access" },
+    { resolve: "./src/modules/team-orders" },
     {
       // Email and password sign-in that also accepts passwords from Saleor.
       resolve: "@medusajs/medusa/auth",

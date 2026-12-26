@@ -70,6 +70,8 @@ exports[` staff limited to Pokhara knows which of Medusa's types hold order data
   "TaxRate",
   "TaxRateRule",
   "TaxRegion",
+  "TeamProduct",
+  "TeamSettings",
   "Translation",
   "TranslationSettings",
   "UserPreference",

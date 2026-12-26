@@ -20,7 +20,17 @@ describe("findRule", () => {
     expect(findRule("DELETE", "/customers/cus_1")).toBeUndefined()
   })
 
+  it("ties a team order to its order, and leaves the setup to owners", () => {
+    expect(findRule("GET", "/team-orders")?.rule.aboutOrder).toBe(true)
+    expect(findRule("POST", "/team-orders/team_1/confirm")).toMatchObject({
+      id: "team_1",
+      rule: { record: "team_order" },
+    })
+  })
+
   it.each([
+    ["GET", "/team-setup"],
+    ["POST", "/team-setup/products"],
     ["GET", "/api-keys"],
     ["GET", "/invites"],
     ["GET", "/payments"],
