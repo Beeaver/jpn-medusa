@@ -155,6 +155,9 @@ quantity and fills in the players later. Goalkeeper jerseys can be added to both
   checked at confirmation, not at checkout. Filled-in orders check stock at once.
 - **In the bag**, a team order is changed in its form and removed as a whole. The
   Store API refuses other changes to its lines (`src/lib/team-orders/guard.ts`).
+- **In the account**, the signed-in customer who placed the order sees the players and
+  the printing status in its order details. The order confirmation page, which works
+  without signing in, does not show them.
 - Limited staff see the team orders of their own channels.
 - The code is in `apps/backend/src/lib/team-orders` and `src/modules/team-orders`,
   and in `apps/storefront/src/modules/team`.

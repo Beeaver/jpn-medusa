@@ -8,9 +8,11 @@ import SkeletonLineItem from "@modules/skeletons/components/skeleton-line-item"
 
 type ItemsProps = {
   order: HttpTypes.StoreOrder
+  /** Shown on a team's jerseys that have no sizes yet. */
+  teamNote?: string
 }
 
-const Items = ({ order }: ItemsProps) => {
+const Items = ({ order, teamNote }: ItemsProps) => {
   const items = order.items
 
   return (
@@ -28,6 +30,7 @@ const Items = ({ order }: ItemsProps) => {
                     <Item
                       key={item.id}
                       item={item}
+                      teamNote={teamNote}
                       currencyCode={order.currency_code}
                     />
                   )

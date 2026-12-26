@@ -2,7 +2,13 @@
 
 import { channelHeaders } from "@lib/channels"
 import { sdk } from "@lib/config"
-import { BagTeamOrder, TeamLink, TeamPlayer, TeamSetup } from "@lib/util/team"
+import {
+  BagTeamOrder,
+  CustomerTeamOrder,
+  TeamLink,
+  TeamPlayer,
+  TeamSetup,
+} from "@lib/util/team"
 import { revalidateTag } from "next/cache"
 import { getOrSetCart } from "./cart"
 import { getAuthHeaders, getCacheTag, getCartId } from "./cookies"
@@ -116,6 +122,26 @@ const linkPath = (token: string) =>
   `/store/team-links/${encodeURIComponent(token)}`
 
 /** Undefined when the link has expired, was replaced or never existed. */
+/** Only for the signed-in customer who placed the order. */
+export async function listOrderTeams(
+  orderId: string
+): Promise<CustomerTeamOrder[] | undefined> {
+  return sdk.client
+    .fetch<{ team_orders: CustomerTeamOrder[] }>(
+      "/store/customers/me/team-orders",
+      {
+        query: { order_id: orderId },
+        headers: await getAuthHeaders(),
+        cache: "no-store",
+      }
+    )
+    .then(({ team_orders }) => team_orders)
+    .catch((error) => {
+      console.error(error)
+      return undefined
+    })
+}
+
 export async function getTeamLink(
   token: string
 ): Promise<TeamLink | undefined> {
