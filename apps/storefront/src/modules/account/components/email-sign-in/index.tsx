@@ -44,7 +44,6 @@ export default function EmailSignIn({ next }: { next?: string }) {
     if (lock.current) return
     lock.current = true
     setPending(kind)
-    setError(undefined)
 
     const result = await action().catch(() => ({ error: OFFLINE_ERROR } as T))
     lock.current = false
@@ -53,6 +52,8 @@ export default function EmailSignIn({ next }: { next?: string }) {
       setError(result.error)
       return
     }
+    // Not sooner: the buttons would move up under a second tap.
+    setError(undefined)
     return result
   }
 

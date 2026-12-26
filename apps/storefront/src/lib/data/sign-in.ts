@@ -35,13 +35,13 @@ export type SignInResult = {
 const OFFLINE = "We couldn't reach the store. Please try again in a moment."
 
 /** The backend words its refusals for customers; other failures are ours. */
-const toError = (error: unknown) => {
+const toError = (error: unknown, fallback = OFFLINE) => {
   const { status, message } = error as FetchError
   if (status && status < 500 && message) {
     return { error: message }
   }
   console.error(error)
-  return { error: OFFLINE }
+  return { error: fallback }
 }
 
 /** False until the shop's email is set up; passwords are used until then. */
@@ -76,7 +76,10 @@ export async function sendSignInCode(input: {
     await setSignInRequest(request_id, expires_in)
     return { resendIn: resend_in }
   } catch (error) {
-    return toError(error)
+    return toError(
+      error,
+      "We couldn't send the email. Please try again in a moment, or use a password."
+    )
   }
 }
 
