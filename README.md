@@ -134,6 +134,31 @@ an account. Passwords still work, including those from Saleor.
   offered for the bag, or the order came from Saleor, it opens at the first step.
   Nothing is ordered or paid before "Place order".
 
+## Team jersey orders
+
+A jersey marked for teams gets an "Order for team" button. The team either fills in
+every player (name, number, size, quantity) and checks a preview, or orders by
+quantity and fills in the players later. Goalkeeper jerseys can be added to both.
+
+- **Set up first**: in the admin, Team orders > Set up, mark the team and goalkeeper
+  jerseys. Nothing shows in the store before that. The smallest order, printing
+  charge and team discount are set there too, and are empty at first.
+- **By quantity**: the shop opens the order under Team orders, makes a link and
+  sends it to the customer. It works for 14 days, or until a new one is made, it is
+  turned off or the details are confirmed. Whoever has it can fill in the list; it
+  shows no prices or contact details.
+- **Confirm details** puts the chosen sizes on the order at the price already agreed
+  and reserves their stock. If a size is short, the shop is asked first. An unpaid
+  cash order then reads "Not paid" instead of "Authorized": Medusa replaces the
+  payment when an order is edited. The amount due stays the same.
+- **Ordering by quantity** is offered only when all sizes cost the same. Its stock is
+  checked at confirmation, not at checkout. Filled-in orders check stock at once.
+- **In the bag**, a team order is changed in its form and removed as a whole. The
+  Store API refuses other changes to its lines (`src/lib/team-orders/guard.ts`).
+- Limited staff see the team orders of their own channels.
+- The code is in `apps/backend/src/lib/team-orders` and `src/modules/team-orders`,
+  and in `apps/storefront/src/modules/team`.
+
 ## eSewa
 
 1. At checkout the backend signs the ePay v2 form (HMAC-SHA256).
