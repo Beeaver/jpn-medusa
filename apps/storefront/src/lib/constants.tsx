@@ -83,3 +83,7 @@ export const noDivisionCurrencies = [
 
 /** Tags that the Saleor import adds for each collection of a product. */
 export const COLLECTION_TAG_PREFIX = "collection:"
+
+/** Shown when a request got no answer. */
+export const OFFLINE_ERROR =
+  "We couldn't reach the store. Check your connection and try again."

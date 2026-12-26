@@ -1,16 +1,17 @@
 import { login } from "@lib/data/customer"
+import { useActionForm } from "@lib/hooks/use-action-form"
 import { LOGIN_VIEW } from "@modules/account/templates/login-template"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
+import ActionForm from "@modules/common/components/action-form"
 import Input from "@modules/common/components/input"
-import { useActionState } from "react"
 
 type Props = {
   setCurrentView: (view: LOGIN_VIEW) => void
 }
 
 const Login = ({ setCurrentView }: Props) => {
-  const [message, formAction] = useActionState(login, null)
+  const { state: message, offlineError, form } = useActionForm(login, null)
 
   return (
     <div
@@ -30,13 +31,12 @@ const Login = ({ setCurrentView }: Props) => {
           Please verify your email, then sign in.
         </div>
       )}
-      <form className="w-full" action={formAction}>
+      <ActionForm className="w-full" form={form}>
         <div className="flex flex-col w-full gap-y-2">
           <Input
             label="Email"
             name="email"
             type="email"
-            title="Enter a valid email address."
             autoComplete="email"
             required
             data-testid="email-input"
@@ -51,13 +51,19 @@ const Login = ({ setCurrentView }: Props) => {
           />
         </div>
         <ErrorMessage
-          error={message?.state === "error" ? message.error : null}
+          error={
+            offlineError ?? (message?.state === "error" ? message.error : null)
+          }
           data-testid="login-error-message"
         />
-        <SubmitButton data-testid="sign-in-button" className="w-full mt-6">
+        <SubmitButton
+          data-testid="sign-in-button"
+          className="w-full mt-6"
+          pendingText="Signing in…"
+        >
           Sign in
         </SubmitButton>
-      </form>
+      </ActionForm>
       <span className="text-center text-ui-fg-base text-small-regular mt-6">
         Not a member?{" "}
         <button

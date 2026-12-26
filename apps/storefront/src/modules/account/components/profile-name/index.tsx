@@ -1,7 +1,9 @@
 "use client"
 
-import React, { useEffect, useActionState } from "react";
+import React, { useEffect } from "react"
 
+import { useActionForm } from "@lib/hooks/use-action-form"
+import ActionForm from "@modules/common/components/action-form"
 import Input from "@modules/common/components/input"
 
 import AccountInfo from "../account-info"
@@ -16,7 +18,7 @@ const ProfileName: React.FC<MyInformationProps> = ({ customer }) => {
   const [successState, setSuccessState] = React.useState(false)
 
   const updateCustomerName = async (
-    _currentState: Record<string, unknown>,
+    _currentState: { success: boolean; error: string | null },
     formData: FormData
   ) => {
     const customer = {
@@ -24,18 +26,15 @@ const ProfileName: React.FC<MyInformationProps> = ({ customer }) => {
       last_name: formData.get("last_name") as string,
     }
 
-    try {
-      await updateCustomer(customer)
-      return { success: true, error: null }
-    } catch (error) {
-      return { success: false, error: String(error) }
-    }
+    return updateCustomer(customer)
   }
 
-  const [state, formAction] = useActionState(updateCustomerName, {
+  const { state, offlineError, form } = useActionForm(updateCustomerName, {
     error: null as string | null,
     success: false,
   })
+
+  const error = offlineError ?? state.error ?? undefined
 
   const clearState = () => {
     setSuccessState(false)
@@ -46,12 +45,13 @@ const ProfileName: React.FC<MyInformationProps> = ({ customer }) => {
   }, [state])
 
   return (
-    <form action={formAction} className="w-full overflow-visible">
+    <ActionForm form={form} className="w-full overflow-visible">
       <AccountInfo
         label="Name"
         currentInfo={`${customer.first_name} ${customer.last_name}`}
         isSuccess={successState}
-        isError={!!state?.error}
+        isError={!!error}
+        errorMessage={error}
         clearState={clearState}
         data-testid="account-name-editor"
       >
@@ -72,7 +72,7 @@ const ProfileName: React.FC<MyInformationProps> = ({ customer }) => {
           />
         </div>
       </AccountInfo>
-    </form>
+    </ActionForm>
   )
 }
 

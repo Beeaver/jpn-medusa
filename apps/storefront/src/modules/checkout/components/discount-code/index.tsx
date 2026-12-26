@@ -1,8 +1,13 @@
 "use client"
 
-import { Badge, Heading, Input, Label, Text } from "@modules/common/components/ui"
+import { useActionForm } from "@lib/hooks/use-action-form"
+import ActionForm from "@modules/common/components/action-form"
+import Input from "@modules/common/components/input"
+import { Badge, Heading, Label, Text } from "@modules/common/components/ui"
+import { LoadingSpinner } from "@xsite/common/client"
 import React from "react"
 
+import { OFFLINE_ERROR } from "@lib/constants"
 import { applyPromotions } from "@lib/data/cart"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
@@ -16,47 +21,37 @@ type DiscountCodeProps = {
 
 const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
   const [isOpen, setIsOpen] = React.useState(false)
-  const [errorMessage, setErrorMessage] = React.useState("")
+  const [removing, setRemoving] = React.useState<string>()
+  const [removeError, setRemoveError] = React.useState<string>()
 
   const { promotions = [] } = cart
+  const codes = promotions.flatMap(({ code }) => code ?? [])
+
+  const { state, offlineError, form } = useActionForm(
+    async (previous: { error?: string; applied: number }, data: FormData) => {
+      const code = String(data.get("code")).trim()
+      const { error } = await applyPromotions([...codes, code])
+      return { error, applied: previous.applied + (error ? 0 : 1) }
+    },
+    { applied: 0 }
+  )
+
   const removePromotionCode = async (code: string) => {
-    const validPromotions = promotions.filter(
-      (promotion) => promotion.code !== code
-    )
-
-    await applyPromotions(
-      validPromotions.filter((p) => p.code !== undefined).map((p) => p.code!)
-    )
-  }
-
-  const addPromotionCode = async (formData: FormData) => {
-    setErrorMessage("")
-
-    const code = formData.get("code")
-    if (!code) {
-      return
-    }
-    const input = document.getElementById("promotion-input") as HTMLInputElement
-    const codes = promotions
-      .filter((p) => p.code !== undefined)
-      .map((p) => p.code!)
-    codes.push(code.toString())
-
-    try {
-      await applyPromotions(codes)
-    } catch (e) {
-      setErrorMessage(e instanceof Error ? e.message : String(e))
-    }
-
-    if (input) {
-      input.value = ""
-    }
+    setRemoving(code)
+    setRemoveError(undefined)
+    const { error } = await applyPromotions(
+      codes.filter((other) => other !== code)
+    ).catch(() => ({
+      error: OFFLINE_ERROR,
+    }))
+    setRemoveError(error)
+    setRemoving(undefined)
   }
 
   return (
     <div className="w-full bg-white flex flex-col">
       <div className="txt-medium">
-        <form action={(a) => addPromotionCode(a)} className="w-full mb-5">
+        <ActionForm form={form} className="w-full mb-5">
           <Label className="flex gap-x-1 my-2 items-center">
             <button
               onClick={() => setIsOpen(!isOpen)}
@@ -76,15 +71,17 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
             <>
               <div className="flex w-full gap-x-2">
                 <Input
-                  className="size-full"
-                  id="promotion-input"
+                  // Empties the field once a code is added.
+                  key={state.applied}
+                  label="Code"
                   name="code"
-                  type="text"
-                  autoFocus={false}
+                  required
                   data-testid="discount-input"
                 />
                 <SubmitButton
                   variant="secondary"
+                  className="h-11 shrink-0"
+                  pendingText="Applying…"
                   data-testid="discount-apply-button"
                 >
                   Apply
@@ -92,12 +89,12 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
               </div>
 
               <ErrorMessage
-                error={errorMessage}
+                error={offlineError ?? state.error}
                 data-testid="discount-error-message"
               />
             </>
           )}
-        </form>
+        </ActionForm>
 
         {promotions.length > 0 && (
           <div className="w-full flex items-center">
@@ -147,6 +144,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
                     {!promotion.is_automatic && (
                       <button
                         className="flex items-center"
+                        disabled={!!removing}
                         onClick={() => {
                           if (!promotion.code) {
                             return
@@ -156,15 +154,25 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
                         }}
                         data-testid="remove-discount-button"
                       >
-                        <Trash size={14} />
-                        <span className="sr-only">
-                          Remove discount code from order
-                        </span>
+                        {removing === promotion.code ? (
+                          <span>
+                            <LoadingSpinner />
+                            Removing…
+                          </span>
+                        ) : (
+                          <>
+                            <Trash size={14} />
+                            <span className="sr-only">
+                              Remove discount code from order
+                            </span>
+                          </>
+                        )}
                       </button>
                     )}
                   </div>
                 )
               })}
+              <ErrorMessage error={removeError} />
             </div>
           </div>
         )}

@@ -1,3 +1,4 @@
+import { LoadingSpinner } from "@xsite/common/client"
 import clsx from "clsx"
 import {
   ButtonHTMLAttributes,
@@ -62,6 +63,8 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "transparent"
   size?: "small" | "medium" | "large"
   isLoading?: boolean
+  /** Shown next to the spinner while loading. */
+  pendingText?: string
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -71,6 +74,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       variant = "primary",
       size = "medium",
       isLoading,
+      pendingText = "Please wait…",
       disabled,
       children,
       ...props
@@ -94,7 +98,14 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         )}
         {...props}
       >
-        {isLoading ? "Loading..." : children}
+        {isLoading ? (
+          <span>
+            <LoadingSpinner />
+            {pendingText}
+          </span>
+        ) : (
+          children
+        )}
       </button>
     )
   }
@@ -207,30 +218,6 @@ export const Label = forwardRef<HTMLLabelElement, LabelProps>(
   }
 )
 Label.displayName = "Label"
-
-// Input Component
-type InputProps = InputHTMLAttributes<HTMLInputElement> & {
-  label?: string
-}
-
-export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ className, label, ...props }, ref) => {
-    return (
-      <div className="flex flex-col gap-1">
-        {label && <Label>{label}</Label>}
-        <input
-          ref={ref}
-          className={clsx(
-            "flex h-10 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
-            className
-          )}
-          {...props}
-        />
-      </div>
-    )
-  }
-)
-Input.displayName = "Input"
 
 // Table Components
 type TableProps = TableHTMLAttributes<HTMLTableElement>

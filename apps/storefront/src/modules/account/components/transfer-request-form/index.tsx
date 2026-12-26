@@ -1,8 +1,10 @@
 "use client"
 import { createTransferRequest } from "@lib/data/orders"
 import { CheckCircleMiniSolid, XCircleSolid } from "@medusajs/icons"
-import { Heading, IconButton, Input, Text } from "@modules/common/components/ui"
-import { useActionState } from "react"
+import { useActionForm } from "@lib/hooks/use-action-form"
+import ActionForm from "@modules/common/components/action-form"
+import Input from "@modules/common/components/input"
+import { Heading, IconButton, Text } from "@modules/common/components/ui"
 // TODO: Re-add Toaster component when needed
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import { useEffect, useState } from "react"
@@ -10,11 +12,12 @@ import { useEffect, useState } from "react"
 export default function TransferRequestForm() {
   const [showSuccess, setShowSuccess] = useState(false)
 
-  const [state, formAction] = useActionState(createTransferRequest, {
+  const { state, offlineError, form } = useActionForm(createTransferRequest, {
     success: false,
     error: null,
     order: null,
   })
+  const error = offlineError ?? state.error
 
   useEffect(() => {
     if (state.success && state.order) {
@@ -26,7 +29,10 @@ export default function TransferRequestForm() {
     <div className="flex flex-col gap-y-4 w-full">
       <div className="grid sm:grid-cols-2 items-center gap-x-8 gap-y-4 w-full">
         <div className="flex flex-col gap-y-1">
-          <Heading level="h3" className="!text-sm font-semibold text-neutral-950">
+          <Heading
+            level="h3"
+            className="!text-sm font-semibold text-neutral-950"
+          >
             Order transfers
           </Heading>
           <p className="text-small-regular text-neutral-500">
@@ -34,25 +40,26 @@ export default function TransferRequestForm() {
             <br /> Connect an order to your account.
           </p>
         </div>
-        <form
-          action={formAction}
-          className="flex flex-col gap-y-1 sm:items-end"
-        >
+        <ActionForm form={form} className="flex flex-col gap-y-1 sm:items-end">
           <div className="flex flex-col gap-y-2 w-full">
-            <Input className="w-full" name="order_id" placeholder="Order ID" />
+            <Input label="Order ID" name="order_id" required />
             <SubmitButton
               variant="secondary"
               size="small"
+              pendingText="Requesting…"
               className="w-fit whitespace-nowrap self-end"
             >
               Request transfer
             </SubmitButton>
           </div>
-        </form>
+        </ActionForm>
       </div>
-      {!state.success && state.error && (
-        <Text className="text-base-regular text-rose-500 text-right">
-          {state.error}
+      {error && (
+        <Text
+          role="alert"
+          className="text-base-regular text-rose-500 text-right"
+        >
+          {error}
         </Text>
       )}
       {showSuccess && (
@@ -68,10 +75,7 @@ export default function TransferRequestForm() {
               </Text>
             </div>
           </div>
-          <IconButton
-            className="h-fit"
-            onClick={() => setShowSuccess(false)}
-          >
+          <IconButton className="h-fit" onClick={() => setShowSuccess(false)}>
             <XCircleSolid className="w-4 h-4 text-neutral-500" />
           </IconButton>
         </div>
