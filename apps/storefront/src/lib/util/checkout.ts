@@ -24,11 +24,18 @@ export function toStoreAddress(address: NepalAddress, country?: string) {
   }
 }
 
+/** The parts of a customer's latest order that their next checkout repeats. */
+export type LastOrder = Pick<
+  HttpTypes.StoreOrder,
+  "email" | "shipping_address" | "shipping_methods" | "payment_collections"
+>
+
 /** What the customer entered before, or their saved address. */
 export function toNepalAddress(
   cart: HttpTypes.StoreCart,
-  customer: HttpTypes.StoreCustomer | null
-): Partial<NepalAddress> {
+  customer: HttpTypes.StoreCustomer | null,
+  email: string | null | undefined = customer?.email
+): NepalAddress {
   // Pickup orders have a name but no street.
   const saved = cart.shipping_address?.first_name
     ? cart.shipping_address
@@ -47,7 +54,7 @@ export function toNepalAddress(
     address: saved?.address_1 ?? "",
     city: saved?.city ?? "",
     district: saved?.province ?? "",
-    email: cart.email ?? customer?.email ?? "",
+    email: cart.email ?? email ?? "",
   }
 }
 
@@ -65,14 +72,14 @@ export function isPickup(option: HttpTypes.StoreCartShippingOption) {
  */
 export function getCheckoutStart(
   cart: HttpTypes.StoreCart,
-  hasPaymentError: boolean
+  hasPaymentError: boolean,
+  lastOrder: LastOrder | null
 ): {
   initialStep: CheckoutStep
   initialShippingId?: string
   initialPaymentId?: string
 } {
-  const paymentId =
-    cart.payment_collection?.payment_sessions?.[0]?.provider_id
+  const paymentId = cart.payment_collection?.payment_sessions?.[0]?.provider_id
   // eSewa does not reopen a transaction, and this one may have been used
   // already. Choosing the payment again starts a new one.
   const mustPickPayment = hasPaymentError || isEsewa(paymentId)
@@ -86,7 +93,11 @@ export function getCheckoutStart(
       : "review",
     initialShippingId:
       cart.shipping_methods?.at(-1)?.shipping_option_id ?? undefined,
-    initialPaymentId: paymentId,
+    // No payment is started yet for the one used last time. Placing the order
+    // starts it.
+    initialPaymentId:
+      paymentId ??
+      lastOrder?.payment_collections?.[0]?.payments?.[0]?.provider_id,
   }
 }
 

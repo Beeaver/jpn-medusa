@@ -6,6 +6,7 @@ import { findBagProblem } from "@lib/util/bag"
 import { getTrackedStock } from "@lib/util/xsite"
 import { HttpTypes } from "@medusajs/types"
 import { deleteLineItem, retrieveCart, updateLineItem } from "./cart"
+import { prefillCheckout } from "./checkout"
 import { getAuthHeaders } from "./cookies"
 
 /**
@@ -103,7 +104,7 @@ export async function getBagLimits(
   )
 }
 
-/** Checks the bag against current stock before the customer checks out. */
+/** Gets the bag ready for checkout, after checking it against current stock. */
 export async function checkBag(): Promise<ActionResult> {
   try {
     const cart = await retrieveCart()
@@ -112,7 +113,11 @@ export async function checkBag(): Promise<ActionResult> {
       return { error: "Your bag is empty." }
     }
 
-    return { error: findBagProblem(cart, await getBagLimits(cart)) }
+    const error = findBagProblem(cart, await getBagLimits(cart))
+    if (!error) {
+      await prefillCheckout()
+    }
+    return { error }
   } catch (error) {
     console.error(error)
     return { error: "We couldn't check your bag. Please try again." }

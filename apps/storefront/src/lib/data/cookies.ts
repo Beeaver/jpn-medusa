@@ -64,10 +64,10 @@ export const getCacheOptions = async (
 // the storefront would see a logged-out, cartless visitor and render a 404 for
 // the checkout page instead of resuming the order. "lax" is sent on top-level
 // GET navigations while still blocking cross-site subrequests.
-export const setAuthToken = async (token: string) => {
+export const setAuthToken = async (token: string, days = 7) => {
   const cookies = await nextCookies()
   cookies.set("_medusa_jwt", token, {
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: 60 * 60 * 24 * days,
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -77,6 +77,31 @@ export const setAuthToken = async (token: string) => {
 export const removeAuthToken = async () => {
   const cookies = await nextCookies()
   cookies.set("_medusa_jwt", "", {
+    maxAge: -1,
+  })
+}
+
+// The sign-in email this browser asked for. The code alone is not enough to
+// sign in, and a link opened in the same browser is recognised by it. "lax",
+// because the customer arrives from their inbox.
+export const setSignInRequest = async (requestId: string, seconds: number) => {
+  const cookies = await nextCookies()
+  cookies.set("_jpn_sign_in_request", requestId, {
+    maxAge: seconds,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  })
+}
+
+export const getSignInRequest = async () => {
+  const cookies = await nextCookies()
+  return cookies.get("_jpn_sign_in_request")?.value
+}
+
+export const removeSignInRequest = async () => {
+  const cookies = await nextCookies()
+  cookies.set("_jpn_sign_in_request", "", {
     maxAge: -1,
   })
 }
