@@ -27,8 +27,8 @@ importers:
         specifier: 0.1.1
         version: 0.1.1(v4swngmkn4w567kqwv7lsulvxa)
       '@xsite/atom-catalogue-filters':
-        specifier: 0.1.1
-        version: 0.1.1(@xsite/atom-price-range@0.1.0(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(@xsite/common@2.2.41(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5))(motion@12.43.0(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
+        specifier: 0.1.2
+        version: 0.1.2(@xsite/atom-price-range@0.1.1(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(@xsite/common@2.2.41(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5))(motion@12.43.0(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
       '@xsite/atom-floating-chat':
         specifier: 0.1.0
         version: 0.1.0(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
@@ -39,8 +39,8 @@ importers:
         specifier: 0.1.0
         version: 0.1.0(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
       '@xsite/atom-price-range':
-        specifier: 0.1.0
-        version: 0.1.0(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
+        specifier: 0.1.1
+        version: 0.1.1(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
       '@xsite/atom-quantity-stepper':
         specifier: 0.0.1
         version: 0.0.1(@xsite/common@2.2.41(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5))(lucide-react@0.560.0(react@19.0.5))(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
@@ -66,8 +66,8 @@ importers:
         specifier: 0.0.3
         version: 0.0.3(rorzltddu5ymrdcduedzmphd3q)
       '@xsite/ui-header14':
-        specifier: 0.1.1
-        version: 0.1.1(@xsite/common@2.2.41(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5))(lucide-react@0.560.0(react@19.0.5))(motion@12.43.0(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
+        specifier: 0.1.2
+        version: 0.1.2(@xsite/common@2.2.41(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5))(lucide-react@0.560.0(react@19.0.5))(motion@12.43.0(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
       '@xsite/ui-hero24':
         specifier: 0.1.1
         version: 0.1.1(@xsite/common@2.2.41(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5))(lucide-react@0.560.0(react@19.0.5))(motion@12.43.0(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
@@ -75,8 +75,8 @@ importers:
         specifier: 0.1.1
         version: 0.1.1(@xsite/common@2.2.41(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5))(lucide-react@0.560.0(react@19.0.5))(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
       '@xsite/ui-showcase5':
-        specifier: 0.1.1
-        version: 0.1.1(lfyvqpig3tbgv6pwvv43kucyja)
+        specifier: 0.1.2
+        version: 0.1.2(lfyvqpig3tbgv6pwvv43kucyja)
       '@xsite/ui-tile4':
         specifier: 0.1.2
         version: 0.1.2(@xsite/common@2.2.41(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5))(lucide-react@0.560.0(react@19.0.5))(motion@12.43.0(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
@@ -1750,8 +1750,8 @@ packages:
       react: ^18 || ^19
       react-dom: ^18 || ^19
 
-  '@xsite/atom-catalogue-filters@0.1.1':
-    resolution: {integrity: sha512-kGnIdwoaJB45IioqEb1OAagxmXEvlsjk4/jjxAildzUeL00JFdeqfhTc79ekRpyb/T6KPeARU0I4EYXbVF5Lfg==}
+  '@xsite/atom-catalogue-filters@0.1.2':
+    resolution: {integrity: sha512-pDg+xWYKBGgdVd/cYiJwBF2cGkx+FRA8S4px0n/WOa4eWV5TXSqYnq55qLUk08zt4lGcRpXWICh+ZkYCzNAlBQ==}
     peerDependencies:
       '@xsite/atom-price-range': ^0.1.0
       '@xsite/common': '>=2.2.41 <3'
@@ -1773,8 +1773,8 @@ packages:
       react: ^18 || ^19
       react-dom: ^18 || ^19
 
-  '@xsite/atom-price-range@0.1.0':
-    resolution: {integrity: sha512-p9UW8O2BAE17Fa6EztCXQ1vl7rrSXyq/yMCufppRxAx6I4v7EvkNO0TzwXroIynQqJFfu+9P3yQTcZXmzRNkaw==}
+  '@xsite/atom-price-range@0.1.1':
+    resolution: {integrity: sha512-MMaHn06tYsZHsN4N49oNxOgAokSmY0IzWYeEcK8t7CA1yVUqQOxVIFD68uWB604qXDu/k+UJv1mYbYfy6PGNcQ==}
     peerDependencies:
       react: ^18 || ^19
       react-dom: ^18 || ^19
@@ -1855,8 +1855,8 @@ packages:
       react: ^18 || ^19
       react-dom: ^18 || ^19
 
-  '@xsite/ui-header14@0.1.1':
-    resolution: {integrity: sha512-7MaJG4heP22q0IlDqxRY14NPed3D9e7Mb4l4yW5wb56betj3xaRX5pgOYlEIZjB9eqM35ZnNy/07s231XLiGVw==}
+  '@xsite/ui-header14@0.1.2':
+    resolution: {integrity: sha512-HusyDfADNW3oVUtTS/4h/lXmv29d1Q9gXVCLq/wYHDavDap4SFXMvI5ZxksIwAY6w+7c6jBuug2Sj7L9Kng4IQ==}
     peerDependencies:
       '@xsite/common': '>=2.2.41 <3'
       lucide-react: ^0.560.0
@@ -1884,8 +1884,8 @@ packages:
       react: ^18 || ^19
       react-dom: ^18 || ^19
 
-  '@xsite/ui-showcase5@0.1.1':
-    resolution: {integrity: sha512-wpSqJZCkUuPs2bo3XG63u1C6jn60DqlrglRdypLp/QRQcv5Y7ixS64JvHpdyc81k0nYgYyEafgQea3uS86NnLQ==}
+  '@xsite/ui-showcase5@0.1.2':
+    resolution: {integrity: sha512-Jw06ScHQ6zSNZfTVvWsMqCIJkFhQw6a4rPbmXuZsOiNY8GDtUg/EdsNXFqs122pJ/qE9V/nDkN4VP1QckB+Dnw==}
     peerDependencies:
       '@xsite/common': '>=2.2.41 <3'
       '@xsite/core': '>=0.0.0'
@@ -5320,9 +5320,9 @@ snapshots:
       react: 19.0.5
       react-dom: 19.0.5(react@19.0.5)
 
-  '@xsite/atom-catalogue-filters@0.1.1(@xsite/atom-price-range@0.1.0(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(@xsite/common@2.2.41(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5))(motion@12.43.0(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)':
+  '@xsite/atom-catalogue-filters@0.1.2(@xsite/atom-price-range@0.1.1(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(@xsite/common@2.2.41(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5))(motion@12.43.0(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)':
     dependencies:
-      '@xsite/atom-price-range': 0.1.0(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
+      '@xsite/atom-price-range': 0.1.1(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
       '@xsite/common': 2.2.41(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5)
       motion: 12.43.0(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
       react: 19.0.5
@@ -5340,7 +5340,7 @@ snapshots:
       react: 19.0.5
       react-dom: 19.0.5(react@19.0.5)
 
-  '@xsite/atom-price-range@0.1.0(react-dom@19.0.5(react@19.0.5))(react@19.0.5)':
+  '@xsite/atom-price-range@0.1.1(react-dom@19.0.5(react@19.0.5))(react@19.0.5)':
     dependencies:
       react: 19.0.5
       react-dom: 19.0.5(react@19.0.5)
@@ -5439,7 +5439,7 @@ snapshots:
       react: 19.0.5
       react-dom: 19.0.5(react@19.0.5)
 
-  '@xsite/ui-header14@0.1.1(@xsite/common@2.2.41(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5))(lucide-react@0.560.0(react@19.0.5))(motion@12.43.0(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)':
+  '@xsite/ui-header14@0.1.2(@xsite/common@2.2.41(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5))(lucide-react@0.560.0(react@19.0.5))(motion@12.43.0(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)':
     dependencies:
       '@xsite/common': 2.2.41(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5)
       lucide-react: 0.560.0(react@19.0.5)
@@ -5465,7 +5465,7 @@ snapshots:
       react: 19.0.5
       react-dom: 19.0.5(react@19.0.5)
 
-  '@xsite/ui-showcase5@0.1.1(lfyvqpig3tbgv6pwvv43kucyja)':
+  '@xsite/ui-showcase5@0.1.2(lfyvqpig3tbgv6pwvv43kucyja)':
     dependencies:
       '@xsite/common': 2.2.41(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5)
       '@xsite/core': 0.0.20(@strapi/blocks-react-renderer@1.0.2(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(@xsite/common@2.2.41(@types/react-dom@19.0.5(@types/react@19.0.5))(@types/react@19.0.5)(embla-carousel@8.6.0)(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react-hook-form@7.94.0(@types/react@19.0.5)(react@19.0.5))(react@19.0.5)(tailwindcss@4.3.5))(lucide-react@0.560.0(react@19.0.5))(next@15.5.24(@babel/core@7.29.21)(@types/node@17.0.21)(react-dom@19.0.5(react@19.0.5))(react@19.0.5))(react-dom@19.0.5(react@19.0.5))(react@19.0.5)
