@@ -21,14 +21,12 @@ export function useActionForm<State>(
   const submit = (data: FormData) => {
     if (isRunning.current) return
     isRunning.current = true
+    setIsOffline(false)
 
     startTransition(async () => {
       try {
         const next = await action(state, data)
-        startTransition(() => {
-          setState(next)
-          setIsOffline(false)
-        })
+        startTransition(() => setState(next))
       } catch (error) {
         // Redirects are thrown too, and belong to Next.js.
         unstable_rethrow(error)

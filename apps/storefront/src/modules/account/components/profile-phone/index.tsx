@@ -25,12 +25,7 @@ const ProfileEmail: React.FC<MyInformationProps> = ({ customer }) => {
       phone: formData.get("phone") as string,
     }
 
-    try {
-      await updateCustomer(customer)
-      return { success: true, error: null }
-    } catch (error) {
-      return { success: false, error: String(error) }
-    }
+    return updateCustomer(customer)
   }
 
   const { state, offlineError, form } = useActionForm(updateCustomerPhone, {
