@@ -6,6 +6,8 @@ import { isEsewa } from "@lib/constants"
 import { findBagProblem } from "@lib/util/bag"
 import {
   getEsewaForm,
+  findOfferedOption,
+  hasStock,
   isPickup,
   LastOrder,
   toNepalAddress,
@@ -98,6 +100,8 @@ export async function retrieveLastOrder(): Promise<LastOrder | null> {
  */
 export async function prefillCheckout(): Promise<void> {
   try {
+    await updateSendingShop()
+
     const order = await retrieveLastOrder()
     const last = order?.shipping_address
     const optionId = order?.shipping_methods?.at(-1)?.shipping_option_id
@@ -113,10 +117,9 @@ export async function prefillCheckout(): Promise<void> {
     }
 
     const options = await listCartShippingMethods(cart.id)
-    const option = options?.find(({ id }) => id === optionId)
+    const option = findOfferedOption(options ?? [], optionId)
     if (
       !option ||
-      (option as { insufficient_inventory?: boolean }).insufficient_inventory ||
       !last.first_name ||
       !last.phone ||
       !(last.address_1 || isPickup(option))
@@ -128,11 +131,27 @@ export async function prefillCheckout(): Promise<void> {
       toNepalAddress({ ...cart, shipping_address: last }, null, order.email)
     )
     if (!error) {
-      await setShippingMethod({ cartId: cart.id, shippingMethodId: optionId })
+      await setShippingMethod({ cartId: cart.id, shippingMethodId: option.id })
     }
   } catch (error) {
     // Only a shortcut: the customer can still fill checkout in.
     console.error(error)
+  }
+}
+
+/**
+ * A bag that changed after its delivery was chosen may have to come from the
+ * other shop. The customer keeps their choice, at the shop that has the stock.
+ */
+async function updateSendingShop() {
+  const cart = await requireCart()
+  const chosenId = cart?.shipping_methods?.at(-1)?.shipping_option_id
+  if (!cart || !chosenId) return
+
+  const options = await listCartShippingMethods(cart.id)
+  const option = findOfferedOption(options ?? [], chosenId)
+  if (option && option.id !== chosenId) {
+    await setShippingMethod({ cartId: cart.id, shippingMethodId: option.id })
   }
 }
 
@@ -265,10 +284,13 @@ export async function prepareOrder(
     const problem = findBagProblem(cart, limits)
     if (problem) return { error: problem }
 
-    const hasShipping = cart.shipping_methods?.some(
-      (method) => method.shipping_option_id === selection.shippingId
-    )
     const option = shippingOptions?.find((o) => o.id === selection.shippingId)
+    const hasShipping =
+      !!option &&
+      hasStock(option) &&
+      cart.shipping_methods?.some(
+        (method) => method.shipping_option_id === option.id
+      )
     const address = cart.shipping_address
     const hasAddress =
       !!address?.first_name &&

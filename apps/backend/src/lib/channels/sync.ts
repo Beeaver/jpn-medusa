@@ -36,6 +36,105 @@ type Topology = {
   locations: StockLocationConfig[]
 }
 
+/** Lets customers have orders sent home from a stock location. */
+export async function addDelivery(
+  container: MedusaContainer,
+  { name, delivery }: StockLocationConfig,
+  locationId: string
+): Promise<void> {
+  if (delivery) {
+    await addFulfillmentSet(container, locationId, {
+      name: `Delivery from ${name}`,
+      type: "shipping",
+      zone: `${name} delivery`,
+      ...delivery,
+    })
+  }
+}
+
+/** Lets customers collect orders from a stock location. */
+async function addPickup(
+  container: MedusaContainer,
+  { name, pickup }: StockLocationConfig,
+  locationId: string
+): Promise<void> {
+  if (pickup) {
+    await addFulfillmentSet(container, locationId, {
+      name: `Pickup at ${name}`,
+      type: "pickup",
+      zone: `${name} store`,
+      countries: pickup.countries,
+      options: [pickup.option],
+    })
+  }
+}
+
+async function addFulfillmentSet(
+  container: MedusaContainer,
+  locationId: string,
+  input: {
+    name: string
+    type: "shipping" | "pickup"
+    zone: string
+    countries: string[]
+    options: ShippingOptionConfig[]
+  }
+): Promise<void> {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data: profiles } = await query.graph({
+    entity: "shipping_profile",
+    fields: ["id"],
+  })
+  const { data: regions } = await query.graph({
+    entity: "region",
+    fields: ["id", "currency_code"],
+  })
+
+  const set = await container
+    .resolve(ModuleRegistrationName.FULFILLMENT)
+    .createFulfillmentSets({
+      name: input.name,
+      type: input.type,
+      service_zones: [
+        {
+          name: input.zone,
+          geo_zones: input.countries.map((country_code) => ({
+            country_code,
+            type: "country" as const,
+          })),
+        },
+      ],
+    })
+  await container.resolve(ContainerRegistrationKeys.LINK).create({
+    [Modules.STOCK_LOCATION]: { stock_location_id: locationId },
+    [Modules.FULFILLMENT]: { fulfillment_set_id: set.id },
+  })
+  await createShippingOptionsWorkflow(container).run({
+    input: input.options.map((option) => ({
+      name: option.name,
+      price_type: "flat" as const,
+      provider_id: "manual_manual",
+      service_zone_id: set.service_zones[0].id,
+      shipping_profile_id: profiles[0].id,
+      type: {
+        label: option.name,
+        description: option.description,
+        code: option.code,
+      },
+      prices: Object.entries(option.prices).flatMap(([currency, amount]) => [
+        { currency_code: currency, amount },
+        ...regions
+          .filter((r) => r.currency_code === currency)
+          .map((r) => ({ region_id: r.id, amount })),
+      ]),
+      rules: [
+        { attribute: "enabled_in_store", value: "true", operator: "eq" as const },
+        { attribute: "is_return", value: "false", operator: "eq" as const },
+      ],
+    })),
+  })
+}
+
 /**
  * Creates whatever part of the configured store topology is missing.
  * Safe to run again: existing records (matched by name) are left alone,
@@ -56,7 +155,6 @@ export async function syncStoreTopology(
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const link = container.resolve(ContainerRegistrationKeys.LINK)
   const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
-  const fulfillment = container.resolve(ModuleRegistrationName.FULFILLMENT)
 
   // Regions -----------------------------------------------------------------
   const { data: existingRegions } = await query.graph({
@@ -112,34 +210,7 @@ export async function syncStoreTopology(
     entity: "stock_location",
     fields: ["id", "name"],
   })
-  const { data: shippingProfiles } = await query.graph({
-    entity: "shipping_profile",
-    fields: ["id"],
-  })
-  const shippingProfileId = shippingProfiles[0].id
   const locationIds = new Map<string, string>()
-
-  const optionInput = (
-    option: ShippingOptionConfig,
-    serviceZoneId: string
-  ) => ({
-    name: option.name,
-    price_type: "flat" as const,
-    provider_id: "manual_manual",
-    service_zone_id: serviceZoneId,
-    shipping_profile_id: shippingProfileId,
-    type: { label: option.name, description: option.description, code: option.code },
-    prices: Object.entries(option.prices).flatMap(([currency, amount]) => [
-      { currency_code: currency, amount },
-      ...regions
-        .filter((r) => r.currency === currency)
-        .map((r) => ({ region_id: regionIds.get(r.key)!, amount })),
-    ]),
-    rules: [
-      { attribute: "enabled_in_store", value: "true", operator: "eq" as const },
-      { attribute: "is_return", value: "false", operator: "eq" as const },
-    ],
-  })
 
   for (const location of locations) {
     const found = existingLocations.find((l) => l.name === location.name)
@@ -160,55 +231,8 @@ export async function syncStoreTopology(
       [Modules.FULFILLMENT]: { fulfillment_provider_id: "manual_manual" },
     })
 
-    const options: ReturnType<typeof optionInput>[] = []
-
-    if (location.delivery) {
-      const set = await fulfillment.createFulfillmentSets({
-        name: `Delivery from ${location.name}`,
-        type: "shipping",
-        service_zones: [
-          {
-            name: `${location.name} delivery`,
-            geo_zones: location.delivery.countries.map((country_code) => ({
-              country_code,
-              type: "country" as const,
-            })),
-          },
-        ],
-      })
-      await link.create({
-        [Modules.STOCK_LOCATION]: { stock_location_id: created.id },
-        [Modules.FULFILLMENT]: { fulfillment_set_id: set.id },
-      })
-      for (const option of location.delivery.options) {
-        options.push(optionInput(option, set.service_zones[0].id))
-      }
-    }
-
-    if (location.pickup) {
-      const set = await fulfillment.createFulfillmentSets({
-        name: `Pickup at ${location.name}`,
-        type: "pickup",
-        service_zones: [
-          {
-            name: `${location.name} store`,
-            geo_zones: location.pickup.countries.map((country_code) => ({
-              country_code,
-              type: "country" as const,
-            })),
-          },
-        ],
-      })
-      await link.create({
-        [Modules.STOCK_LOCATION]: { stock_location_id: created.id },
-        [Modules.FULFILLMENT]: { fulfillment_set_id: set.id },
-      })
-      options.push(optionInput(location.pickup.option, set.service_zones[0].id))
-    }
-
-    if (options.length) {
-      await createShippingOptionsWorkflow(container).run({ input: options })
-    }
+    await addDelivery(container, location, created.id)
+    await addPickup(container, location, created.id)
     logger.info(`Created stock location ${location.name}`)
   }
 

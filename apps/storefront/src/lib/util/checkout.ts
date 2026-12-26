@@ -101,22 +101,66 @@ export function getCheckoutStart(
   }
 }
 
-/** Delivery and pickup options that have stock for this bag. */
+/** Whether the option's shop has the whole bag in stock. */
+export function hasStock(option: HttpTypes.StoreCartShippingOption) {
+  return !(option as { insufficient_inventory?: boolean })
+    .insufficient_inventory
+}
+
+/** Whether two options differ only in the shop that sends the order. */
+function isSameOption(
+  a: HttpTypes.StoreCartShippingOption,
+  b: HttpTypes.StoreCartShippingOption
+) {
+  return a.id === b.id || (!!a.type?.code && a.type.code === b.type?.code)
+}
+
+/**
+ * Delivery and pickup options that have stock for this bag. Every shop has its
+ * own "Inside Valley", so of those that can send the bag, the oldest is used.
+ */
+function getOfferedOptions(
+  options: HttpTypes.StoreCartShippingOption[]
+): HttpTypes.StoreCartShippingOption[] {
+  const inStock = options
+    .filter(hasStock)
+    // Medusa's ids sort by creation time.
+    .sort((a, b) => (a.id < b.id ? -1 : 1))
+
+  return inStock.filter(
+    (option, index) =>
+      inStock.findIndex((other) => isSameOption(option, other)) === index
+  )
+}
+
+/** An earlier choice as this bag offers it, maybe sent by another shop. */
+export function findOfferedOption(
+  options: HttpTypes.StoreCartShippingOption[],
+  id: string
+) {
+  const chosen = options.find((option) => option.id === id)
+
+  return (
+    chosen &&
+    getOfferedOptions(options).find((option) => isSameOption(chosen, option))
+  )
+}
+
 export function toShippingOptions(
   options: HttpTypes.StoreCartShippingOption[]
 ): ShippingOption[] {
-  return options
-    .filter(
-      (option) =>
-        !(option as { insufficient_inventory?: boolean }).insufficient_inventory
-    )
+  return getOfferedOptions(options)
     .map((option) => ({
       id: option.id,
       name: option.name,
       amount: option.amount ?? 0,
       description: option.type?.description,
     }))
-    .sort((a, b) => Number(a.amount === 0) - Number(b.amount === 0))
+    .sort(
+      (a, b) =>
+        // Cheapest first, but pickups last.
+        Number(a.amount === 0) - Number(b.amount === 0) || a.amount - b.amount
+    )
 }
 
 export function toPaymentMethods(
