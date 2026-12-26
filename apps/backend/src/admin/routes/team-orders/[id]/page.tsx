@@ -25,6 +25,8 @@ import {
   TeamStatusBadge,
 } from "../../../lib/team-orders"
 
+const sentence = (value: string) =>
+  value.charAt(0).toUpperCase() + value.slice(1).replace(/_/g, " ")
 const date = (value: string) => new Date(value).toLocaleDateString()
 
 const TeamOrderPage = () => {
@@ -107,7 +109,7 @@ const Summary = ({ team }: { team: TeamOrderDetail }) => {
       "Order total",
       `${order.currency_code.toUpperCase()} ${order.total.toLocaleString()}`,
     ],
-    ["Payment", order.payment_status.replace(/_/g, " ")],
+    ["Payment", sentence(order.payment_status)],
   ]
   return (
     <Container className="divide-y p-0">
@@ -124,7 +126,7 @@ const Summary = ({ team }: { team: TeamOrderDetail }) => {
         {facts.map(([label, value]) => (
           <div key={label} className="min-w-0">
             <dt className="txt-compact-small text-ui-fg-subtle">{label}</dt>
-            <dd className="txt-compact-small-plus break-words first-letter:uppercase">
+            <dd className="txt-compact-small-plus break-words">
               {value}
             </dd>
           </div>
@@ -170,7 +172,9 @@ const DetailsLink = ({
       </div>
       {link && (
         <div className="flex items-center gap-2">
-          <Input readOnly value={link.url} aria-label="Link for the team" />
+          <div className="max-w-2xl flex-1">
+            <Input readOnly value={link.url} aria-label="Link for the team" />
+          </div>
           <Copy content={link.url} />
         </div>
       )}
