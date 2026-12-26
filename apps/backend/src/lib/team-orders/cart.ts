@@ -172,7 +172,7 @@ export async function addTeamOrder(
     )
 
   const id = generateEntityId(undefined, "team")
-  const metadata = { team_order_id: id }
+  const metadata = { team_order_id: id, team_name: input.team_name }
   const changesPrice =
     !!pricing.printing_charge || teamUnitPrice(100, total, pricing) !== 100
   const customPrice = ({ calculated_price: price }: Variant) => ({

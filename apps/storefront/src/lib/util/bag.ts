@@ -1,5 +1,6 @@
 import { HttpTypes } from "@medusajs/types"
 import type { StoreLine, StoreTotal } from "@xsite/ui-cart1"
+import { getTeamName, getTeamOrderId } from "./team"
 import { MAX_QUANTITY } from "./xsite"
 
 /** Adapters from a Medusa cart to the xsite cart and checkout. */
@@ -14,29 +15,44 @@ export function toStoreLines(
     .sort((a, b) =>
       String(b.created_at ?? "").localeCompare(String(a.created_at ?? ""))
     )
-    .map((item) => ({
-      id: item.id,
-      title: item.product_title ?? item.title,
-      subtitle: item.variant_title ?? undefined,
-      thumbnail: item.thumbnail,
-      href: item.product_handle
-        ? toPath(`/products/${item.product_handle}`)
-        : undefined,
-      quantity: item.quantity,
-      // Only useful next to a line total that covers more than one.
-      unitPrice:
-        item.quantity > 1
-          ? (item.original_total ?? item.unit_price * item.quantity) /
-            item.quantity
+    .map((item) => {
+      const teamOrderId = getTeamOrderId(item)
+
+      return {
+        id: item.id,
+        title: item.product_title ?? item.title,
+        subtitle: teamOrderId
+          ? [item.variant_title, `Team order: ${getTeamName(item)}`]
+              .filter(Boolean)
+              .join(" · ")
+          : item.variant_title ?? undefined,
+        thumbnail: item.thumbnail,
+        href: item.product_handle
+          ? toPath(
+              `/products/${item.product_handle}${
+                teamOrderId ? `/team?edit=${teamOrderId}` : ""
+              }`
+            )
           : undefined,
-      // Before promotions, which have their own row in the totals.
-      total:
-        item.original_total ?? item.total ?? item.unit_price * item.quantity,
-      maxQuantity: Math.min(
-        limits[item.variant_id ?? ""] ?? MAX_QUANTITY,
-        MAX_QUANTITY
-      ),
-    }))
+        quantity: item.quantity,
+        // Only useful next to a line total that covers more than one.
+        unitPrice:
+          item.quantity > 1
+            ? (item.original_total ?? item.unit_price * item.quantity) /
+              item.quantity
+            : undefined,
+        // Before promotions, which have their own row in the totals.
+        total:
+          item.original_total ?? item.total ?? item.unit_price * item.quantity,
+        // A team order changes in its own form, together with its players.
+        maxQuantity: teamOrderId
+          ? item.quantity
+          : Math.min(
+              limits[item.variant_id ?? ""] ?? MAX_QUANTITY,
+              MAX_QUANTITY
+            ),
+      }
+    })
 }
 
 /** Total rows as Medusa calculated them. Tax is part of the prices. */
@@ -58,10 +74,18 @@ export function findBagProblem(
   cart: HttpTypes.StoreCart,
   limits: Record<string, number>
 ): string | undefined {
-  for (const item of cart.items ?? []) {
-    const limit = limits[item.variant_id ?? ""]
+  const items = cart.items ?? []
 
-    if (limit !== undefined && item.quantity > limit) {
+  for (const item of items) {
+    const limit = limits[item.variant_id ?? ""]
+    // The same size can be in the bag twice: once alone, once for a team.
+    const quantity = items.reduce(
+      (sum, other) =>
+        sum + (other.variant_id === item.variant_id ? other.quantity : 0),
+      0
+    )
+
+    if (limit !== undefined && quantity > limit) {
       const name = [item.product_title ?? item.title, item.variant_title]
         .filter(Boolean)
         .join(", ")

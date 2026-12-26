@@ -569,7 +569,7 @@ async function putSizesOnOrder(
               unit_price: line.unit_price,
               is_tax_inclusive: line.is_tax_inclusive,
               allow_backorder,
-              metadata: { team_order_id: teamOrder.id },
+              metadata: line.metadata ?? {},
             }
           }
         ),

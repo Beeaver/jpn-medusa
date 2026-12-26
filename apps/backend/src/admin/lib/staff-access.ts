@@ -12,11 +12,15 @@ export type Channel = { id: string; name: string }
 
 declare const __BACKEND_URL__: string | undefined
 
-export async function adminFetch<T>(path: string, body?: unknown): Promise<T> {
+export async function adminFetch<T>(
+  path: string,
+  body?: unknown,
+  method = body ? "POST" : "GET"
+): Promise<T> {
   const base =
     typeof __BACKEND_URL__ === "string" ? __BACKEND_URL__.replace(/\/$/, "") : ""
   const response = await fetch(`${base}/admin/${path}`, {
-    method: body ? "POST" : "GET",
+    method,
     credentials: "include",
     headers: body ? { "content-type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,

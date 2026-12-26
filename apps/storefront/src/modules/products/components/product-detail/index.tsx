@@ -11,6 +11,7 @@ import {
 import { HttpTypes } from "@medusajs/types"
 import { openBagDrawer } from "@modules/cart/components/bag-drawer"
 import { Pdp1Client, type Pdp1Selection } from "@xsite/ui-pdp1"
+import { Button } from "@xsite/common/client"
 import Link from "next/link"
 import { useParams, usePathname, useRouter } from "next/navigation"
 import { useMemo, useState } from "react"
@@ -21,6 +22,7 @@ type ProductDetailProps = {
   product: HttpTypes.StoreProduct
   images: HttpTypes.StoreProductImage[]
   initialVariantId?: string
+  isTeamJersey?: boolean
 }
 
 /** Product page: maps a Medusa product onto the xsite Sports product page. */
@@ -28,6 +30,7 @@ export default function ProductDetail({
   product,
   images,
   initialVariantId,
+  isTeamJersey,
 }: ProductDetailProps) {
   const router = useRouter()
   const pathname = usePathname()
@@ -98,6 +101,21 @@ export default function ProductDetail({
         images={images.map(({ url }) => ({ url, alt: product.title }))}
         printOptions={[]}
         trustItems={trust}
+        // The package's place for an action next to "Add to bag".
+        wishlistAction={
+          isTeamJersey && (
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+              className="h-11 shrink-0 rounded-none px-4"
+            >
+              <Link href={toPath(`/products/${product.handle}/team`)}>
+                Order for team
+              </Link>
+            </Button>
+          )
+        }
         onSizeChange={handleSizeChange}
         onAddToBag={handleAddToBag}
         labels={{
