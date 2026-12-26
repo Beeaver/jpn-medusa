@@ -1,10 +1,16 @@
 "use client"
 
+import { OFFLINE_ERROR } from "@lib/constants"
 import { acceptTransferRequest, declineTransferRequest } from "@lib/data/orders"
 import { Button, Text } from "@modules/common/components/ui"
 import { useState } from "react"
 
 type TransferStatus = "pending" | "success" | "error"
+
+const OFFLINE = {
+  success: false,
+  error: OFFLINE_ERROR,
+}
 
 const TransferActions = ({ id, token }: { id: string; token: string }) => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -20,7 +26,9 @@ const TransferActions = ({ id, token }: { id: string; token: string }) => {
     setStatus({ accept: "pending", decline: null })
     setErrorMessage(null)
 
-    const { success, error } = await acceptTransferRequest(id, token)
+    const { success, error } = await acceptTransferRequest(id, token).catch(
+      () => OFFLINE
+    )
 
     if (error) setErrorMessage(error)
     setStatus({ accept: success ? "success" : "error", decline: null })
@@ -30,7 +38,9 @@ const TransferActions = ({ id, token }: { id: string; token: string }) => {
     setStatus({ accept: null, decline: "pending" })
     setErrorMessage(null)
 
-    const { success, error } = await declineTransferRequest(id, token)
+    const { success, error } = await declineTransferRequest(id, token).catch(
+      () => OFFLINE
+    )
 
     if (error) setErrorMessage(error)
     setStatus({ accept: null, decline: success ? "success" : "error" })
@@ -73,7 +83,11 @@ const TransferActions = ({ id, token }: { id: string; token: string }) => {
           </Button>
         </div>
       )}
-      {errorMessage && <Text className="text-red-500">{errorMessage}</Text>}
+      {errorMessage && (
+        <Text role="alert" className="text-red-500">
+          {errorMessage}
+        </Text>
+      )}
     </div>
   )
 }

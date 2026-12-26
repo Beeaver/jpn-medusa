@@ -273,27 +273,33 @@ export async function initiatePaymentSession(
     .catch(medusaError)
 }
 
-export async function applyPromotions(codes: string[]) {
+/** Replaces the cart's codes. Returns the message for the customer on failure. */
+export async function applyPromotions(
+  codes: string[]
+): Promise<{ error?: string }> {
   const cartId = await getCartId()
 
   if (!cartId) {
-    throw new Error("No existing cart found")
+    return { error: "Your bag is empty. Please reload the page." }
   }
 
   const headers = {
     ...(await getAuthHeaders()),
   }
 
-  return sdk.store.cart
-    .update(cartId, { promo_codes: codes }, {}, headers)
-    .then(async () => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
+  try {
+    await sdk.store.cart.update(cartId, { promo_codes: codes }, {}, headers)
+  } catch (error) {
+    if ((error as { status?: number }).status === 400) {
+      return { error: "This code isn't valid for your bag." }
+    }
+    console.error(error)
+    return { error: "We couldn't update your codes. Please try again." }
+  }
 
-      const fulfillmentCacheTag = await getCacheTag("fulfillment")
-      revalidateTag(fulfillmentCacheTag)
-    })
-    .catch(medusaError)
+  revalidateTag(await getCacheTag("carts"))
+  revalidateTag(await getCacheTag("fulfillment"))
+  return {}
 }
 
 export async function applyGiftCard(code: string) {
@@ -337,18 +343,6 @@ export async function removeGiftCard(
   //   } catch (error: any) {
   //     throw error
   //   }
-}
-
-export async function submitPromotionForm(
-  currentState: unknown,
-  formData: FormData
-) {
-  const code = formData.get("code") as string
-  try {
-    await applyPromotions([code])
-  } catch (e: any) {
-    return e.message
-  }
 }
 
 /**

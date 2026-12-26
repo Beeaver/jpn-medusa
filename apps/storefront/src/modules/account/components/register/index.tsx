@@ -1,19 +1,20 @@
 "use client"
 
-import { useActionState } from "react"
+import ActionForm from "@modules/common/components/action-form"
 import Input from "@modules/common/components/input"
 import { LOGIN_VIEW } from "@modules/account/templates/login-template"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { signup } from "@lib/data/customer"
+import { useActionForm } from "@lib/hooks/use-action-form"
 
 type Props = {
   setCurrentView: (view: LOGIN_VIEW) => void
 }
 
 const Register = ({ setCurrentView }: Props) => {
-  const [message, formAction] = useActionState(signup, null)
+  const { state: message, offlineError, form } = useActionForm(signup, null)
 
   return (
     <div
@@ -24,8 +25,8 @@ const Register = ({ setCurrentView }: Props) => {
         Become a Jersey Pasal Nepal Member
       </h1>
       <p className="text-center text-base-regular text-ui-fg-base mb-4">
-        Create your Jersey Pasal Nepal Member profile, and get access to an enhanced
-        shopping experience.
+        Create your Jersey Pasal Nepal Member profile, and get access to an
+        enhanced shopping experience.
       </p>
       {message?.state === "verification_required" && (
         <div
@@ -36,7 +37,7 @@ const Register = ({ setCurrentView }: Props) => {
           Please check your inbox to verify your email, then sign in.
         </div>
       )}
-      <form className="w-full flex flex-col" action={formAction}>
+      <ActionForm className="w-full flex flex-col" form={form}>
         <div className="flex flex-col w-full gap-y-2">
           <Input
             label="First name"
@@ -77,7 +78,9 @@ const Register = ({ setCurrentView }: Props) => {
           />
         </div>
         <ErrorMessage
-          error={message?.state === "error" ? message.error : null}
+          error={
+            offlineError ?? (message?.state === "error" ? message.error : null)
+          }
           data-testid="register-error"
         />
         <span className="text-center text-ui-fg-base text-small-regular mt-6">
@@ -97,10 +100,14 @@ const Register = ({ setCurrentView }: Props) => {
           </LocalizedClientLink>
           .
         </span>
-        <SubmitButton className="w-full mt-6" data-testid="register-button">
+        <SubmitButton
+          className="w-full mt-6"
+          pendingText="Creating your account…"
+          data-testid="register-button"
+        >
           Join
         </SubmitButton>
-      </form>
+      </ActionForm>
       <span className="text-center text-ui-fg-base text-small-regular mt-6">
         Already a member?{" "}
         <button

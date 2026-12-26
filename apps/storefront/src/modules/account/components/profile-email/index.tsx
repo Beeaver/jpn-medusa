@@ -1,7 +1,9 @@
 "use client"
 
-import React, { useEffect, useActionState } from "react";
+import React, { useEffect } from "react"
 
+import { useActionForm } from "@lib/hooks/use-action-form"
+import ActionForm from "@modules/common/components/action-form"
 import Input from "@modules/common/components/input"
 
 import AccountInfo from "../account-info"
@@ -16,8 +18,8 @@ const ProfileEmail: React.FC<MyInformationProps> = ({ customer }) => {
   const [successState, setSuccessState] = React.useState(false)
 
   // TODO: It seems we don't support updating emails now?
-  const updateCustomerEmail = (
-    _currentState: Record<string, unknown>,
+  const updateCustomerEmail = async (
+    _currentState: { success: boolean; error: string | null },
     _formData: FormData
   ) => {
     try {
@@ -28,10 +30,12 @@ const ProfileEmail: React.FC<MyInformationProps> = ({ customer }) => {
     }
   }
 
-  const [state, formAction] = useActionState(updateCustomerEmail, {
+  const { state, offlineError, form } = useActionForm(updateCustomerEmail, {
     error: null as string | null,
     success: false,
   })
+
+  const error = offlineError ?? state.error ?? undefined
 
   const clearState = () => {
     setSuccessState(false)
@@ -42,13 +46,13 @@ const ProfileEmail: React.FC<MyInformationProps> = ({ customer }) => {
   }, [state])
 
   return (
-    <form action={formAction} className="w-full">
+    <ActionForm form={form} className="w-full">
       <AccountInfo
         label="Email"
         currentInfo={`${customer.email}`}
         isSuccess={successState}
-        isError={!!state.error}
-        errorMessage={state.error || undefined}
+        isError={!!error}
+        errorMessage={error}
         clearState={clearState}
         data-testid="account-email-editor"
       >
@@ -64,7 +68,7 @@ const ProfileEmail: React.FC<MyInformationProps> = ({ customer }) => {
           />
         </div>
       </AccountInfo>
-    </form>
+    </ActionForm>
   )
 }
 

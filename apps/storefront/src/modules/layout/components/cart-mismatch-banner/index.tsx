@@ -11,7 +11,6 @@ function CartMismatchBanner(props: {
 }) {
   const { customer, cart } = props
   const [isPending, setIsPending] = useState(false)
-  const [actionText, setActionText] = useState("Run transfer again")
 
   if (!customer || !!cart.customer_id) {
     return
@@ -20,11 +19,8 @@ function CartMismatchBanner(props: {
   const handleSubmit = async () => {
     try {
       setIsPending(true)
-      setActionText("Transferring..")
-
       await transferCart()
     } catch {
-      setActionText("Run transfer again")
       setIsPending(false)
     }
   }
@@ -43,10 +39,11 @@ function CartMismatchBanner(props: {
           variant="transparent"
           className="hover:bg-transparent active:bg-transparent focus:bg-transparent disabled:text-orange-500 text-orange-950 p-0 bg-transparent"
           size="medium"
-          disabled={isPending}
+          isLoading={isPending}
+          pendingText="Transferring…"
           onClick={handleSubmit}
         >
-          {actionText}
+          Run transfer again
         </Button>
       </div>
     </div>

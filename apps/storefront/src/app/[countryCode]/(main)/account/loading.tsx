@@ -1,9 +1,9 @@
-import Spinner from "@modules/common/icons/spinner"
+import SkeletonAccount from "@modules/skeletons/templates/skeleton-account"
 
 export default function Loading() {
   return (
-    <div className="flex items-center justify-center w-full h-full text-ui-fg-base">
-      <Spinner size={36} />
+    <div className="content-container max-w-5xl py-12 small:py-24">
+      <SkeletonAccount />
     </div>
   )
 }

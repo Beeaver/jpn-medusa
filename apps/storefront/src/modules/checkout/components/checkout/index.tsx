@@ -1,5 +1,6 @@
 "use client"
 
+import { OFFLINE_ERROR } from "@lib/constants"
 import {
   CheckoutResult,
   prepareOrder,
@@ -40,9 +41,6 @@ type CheckoutProps = {
 }
 
 const PICKUP_FIELDS = ["name", "phone", "email"] as const
-
-const OFFLINE =
-  "We couldn't reach the store. Check your connection and try again."
 
 /** eSewa takes over from here and sends the customer back to /api/esewa. */
 function postForm({ url, fields }: { url: string; fields: object }) {
@@ -95,7 +93,7 @@ export default function Checkout({
   const run = async (action: () => Promise<CheckoutResult>) => {
     setError(undefined)
     const result = await action().catch(
-      (): CheckoutResult => ({ error: OFFLINE })
+      (): CheckoutResult => ({ error: OFFLINE_ERROR })
     )
     if (result.error) {
       throw new Error(result.error)
@@ -113,7 +111,7 @@ export default function Checkout({
   const handlePlaceOrder = async (selection: CheckoutSelection) => {
     setError(undefined)
     const prepared = await prepareOrder(selection, cart.total).catch(() => ({
-      error: OFFLINE,
+      error: OFFLINE_ERROR,
       esewa: undefined,
     }))
     if (prepared.error) {
@@ -131,7 +129,7 @@ export default function Checkout({
       { method: "POST" }
     )
       .then((response) => response.json())
-      .catch(() => ({ error: OFFLINE }))
+      .catch(() => ({ error: OFFLINE_ERROR }))
 
     if (!order.path) {
       throw new Error(order.error)

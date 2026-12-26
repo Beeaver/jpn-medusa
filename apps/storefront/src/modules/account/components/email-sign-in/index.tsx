@@ -1,5 +1,6 @@
 "use client"
 
+import { OFFLINE_ERROR } from "@lib/constants"
 import { sendSignInCode, signInWithCode } from "@lib/data/sign-in"
 import {
   LoadingSpinner,
@@ -10,8 +11,6 @@ import { useParams } from "next/navigation"
 import { FormEvent, useEffect, useRef, useState } from "react"
 
 const CODE_LENGTH = 6
-const OFFLINE =
-  "We couldn't reach the store. Check your connection and try again."
 
 const FIELD =
   "h-12 w-full border border-input bg-background px-3 focus-visible:outline-primary"
@@ -47,7 +46,7 @@ export default function EmailSignIn({ next }: { next?: string }) {
     setPending(kind)
     setError(undefined)
 
-    const result = await action().catch(() => ({ error: OFFLINE } as T))
+    const result = await action().catch(() => ({ error: OFFLINE_ERROR } as T))
     lock.current = false
     if (result.error) {
       setPending(undefined)
