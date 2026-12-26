@@ -119,6 +119,32 @@ module.exports = defineConfig({
     fileModule,
     { resolve: "./src/modules/staff-access" },
     { resolve: "./src/modules/team-orders" },
+    { resolve: "./src/modules/email-sign-in" },
+    {
+      resolve: "@medusajs/medusa/notification",
+      options: {
+        providers: [
+          // Medusa's default, for the notifications inside the admin.
+          {
+            resolve: "@medusajs/medusa/notification-local",
+            id: "local",
+            options: { channels: ["feed"] },
+          },
+          {
+            resolve: "./src/modules/smtp-notification",
+            id: "smtp",
+            options: {
+              channels: ["email"],
+              host: process.env.SMTP_HOST,
+              port: process.env.SMTP_PORT,
+              user: process.env.SMTP_USER,
+              password: process.env.SMTP_PASSWORD,
+              from: process.env.SMTP_FROM,
+            },
+          },
+        ],
+      },
+    },
     {
       // Email and password sign-in that also accepts passwords from Saleor.
       resolve: "@medusajs/medusa/auth",

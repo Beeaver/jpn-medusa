@@ -110,6 +110,30 @@ in the admin under Settings > Staff access, before or after inviting someone.
 - Secret API keys are not limited. Medusa's own roles (RBAC) are not used: they need
   an Enterprise licence and do not filter orders by channel.
 
+## Signing in and quick checkout
+
+Customers sign in with a 6-digit code or a link sent by email. A new email gets
+an account. Passwords still work, including those from Saleor.
+
+- **Setup**: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_FROM`
+  on the backend. Port 465 uses TLS from the start; others must offer STARTTLS.
+  Until `SMTP_HOST` and `SMTP_FROM` are set, the store shows passwords only.
+  In development without them, emails are printed in the backend's log.
+- **Limits**: a code and its link work once, for 10 minutes, with 5 tries at the
+  code. One address gets an email every 30 seconds at most, 6 an hour and 15 a
+  day; all addresses together 300 an hour. See `src/lib/email-sign-in/rules.ts`.
+- **The link** signs in at once in the browser that asked for it. Elsewhere it
+  shows a button, so that mail scanners don't use it up.
+- **Unproven passwords**: the first time an email is proven, a password that was
+  set on Medusa without proof stops working, and so do its open sessions.
+  `stale-token.ts` checks this on every Store API request with a customer token.
+- **Guest orders** with that email join the account at sign-in, and the latest
+  delivery address is saved if the account has none.
+- **Checkout** repeats a signed-in customer's latest order: address, delivery and
+  payment are filled in and it opens at the review. If that delivery option isn't
+  offered for the bag, or the order came from Saleor, it opens at the first step.
+  Nothing is ordered or paid before "Place order".
+
 ## eSewa
 
 1. At checkout the backend signs the ePay v2 form (HMAC-SHA256).
@@ -262,7 +286,7 @@ NEXT_PUBLIC_BASE_URL=http://localhost:8000
 The store is then at http://localhost:8000/main.
 
 Run the backend's unit tests with `cd apps/backend && pnpm test:unit`. The
-integration tests cover staff access, stock by channel and the Saleor import, which runs against a
+integration tests cover email sign-in, staff access, stock by channel and the Saleor import, which runs against a
 sample Saleor database. They need Postgres and create their own databases:
 
 ```bash

@@ -53,7 +53,9 @@ const ProfileName: React.FC<MyInformationProps> = ({ customer }) => {
     <ActionForm form={form} className="w-full overflow-visible">
       <AccountInfo
         label="Name"
-        currentInfo={`${customer.first_name} ${customer.last_name}`}
+        currentInfo={[customer.first_name, customer.last_name]
+          .filter(Boolean)
+          .join(" ")}
         isSuccess={successState}
         isError={!!error}
         errorMessage={error}

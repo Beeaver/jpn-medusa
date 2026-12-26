@@ -4,7 +4,13 @@ import { getChannel } from "@lib/channels"
 import { sdk } from "@lib/config"
 import { isEsewa } from "@lib/constants"
 import { findBagProblem } from "@lib/util/bag"
-import { getEsewaForm, isPickup, toStoreAddress } from "@lib/util/checkout"
+import {
+  getEsewaForm,
+  isPickup,
+  LastOrder,
+  toNepalAddress,
+  toStoreAddress,
+} from "@lib/util/checkout"
 import { HttpTypes } from "@medusajs/types"
 import type { CheckoutSelection, NepalAddress } from "@xsite/ui-checkout1"
 import { getBagLimits } from "./bag"
@@ -60,6 +66,74 @@ async function requireCart() {
   const isCompleted = !!(cart as { completed_at?: string } | null)?.completed_at
 
   return cart?.items?.length && !isCompleted ? cart : null
+}
+
+/** How the signed-in customer had their latest order delivered and paid. */
+export async function retrieveLastOrder(): Promise<LastOrder | null> {
+  const headers = await getAuthHeaders()
+
+  if (!("authorization" in headers)) {
+    return null
+  }
+
+  return sdk.client
+    .fetch<{ orders: LastOrder[] }>("/store/orders", {
+      query: {
+        limit: 1,
+        order: "-created_at",
+        fields:
+          "id,email,*shipping_address,*shipping_methods,*payment_collections.payments",
+      },
+      headers,
+      cache: "no-store",
+    })
+    .then(({ orders }) => orders[0] ?? null)
+    .catch(() => null)
+}
+
+/**
+ * Fills in an untouched checkout like the customer's latest order, so that it
+ * opens at the review. Without such an order, or if its delivery option is not
+ * offered for this bag, checkout opens at its first step as usual.
+ */
+export async function prefillCheckout(): Promise<void> {
+  try {
+    const order = await retrieveLastOrder()
+    const last = order?.shipping_address
+    const optionId = order?.shipping_methods?.at(-1)?.shipping_option_id
+    if (!order || !last || !optionId) return
+
+    const cart = await requireCart()
+    if (
+      !cart ||
+      cart.shipping_address?.first_name ||
+      cart.shipping_methods?.length
+    ) {
+      return
+    }
+
+    const options = await listCartShippingMethods(cart.id)
+    const option = options?.find(({ id }) => id === optionId)
+    if (
+      !option ||
+      (option as { insufficient_inventory?: boolean }).insufficient_inventory ||
+      !last.first_name ||
+      !last.phone ||
+      !(last.address_1 || isPickup(option))
+    ) {
+      return
+    }
+
+    const { error } = await submitCheckoutAddress(
+      toNepalAddress({ ...cart, shipping_address: last }, null, order.email)
+    )
+    if (!error) {
+      await setShippingMethod({ cartId: cart.id, shippingMethodId: optionId })
+    }
+  } catch (error) {
+    // Only a shortcut: the customer can still fill checkout in.
+    console.error(error)
+  }
 }
 
 export async function submitCheckoutAddress(
