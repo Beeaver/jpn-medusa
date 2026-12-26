@@ -225,5 +225,14 @@ export async function rememberAddress(
       is_default_shipping: true,
       is_default_billing: true,
     })
+    // An account opened by email has no name yet.
+    const customer = await customers.retrieveCustomer(customerId)
+    if (!customer.first_name && !customer.last_name) {
+      await customers.updateCustomers(customerId, {
+        first_name: address.first_name,
+        last_name: address.last_name,
+        phone: customer.phone ?? address.phone,
+      })
+    }
   }
 }
