@@ -1,6 +1,8 @@
 "use client"
 
-import React, { useActionState, useEffect, useMemo } from "react"
+import { useActionForm } from "@lib/hooks/use-action-form"
+import ActionForm from "@modules/common/components/action-form"
+import React, { useEffect, useMemo } from "react"
 
 import Input from "@modules/common/components/input"
 import NativeSelect from "@modules/common/components/native-select"
@@ -37,28 +39,22 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
     (addr) => addr.is_default_billing
   )
 
-  const initialState: Record<string, unknown> = {
-    isDefaultBilling: true,
-    isDefaultShipping: false,
-    error: false,
-    success: false,
-  }
-
-  if (billingAddress) {
-    initialState.addressId = billingAddress.id
-  }
-
-  const [state, formAction] = useActionState(
-    billingAddress ? updateCustomerAddress : addCustomerAddress,
-    initialState
+  const save = billingAddress ? updateCustomerAddress : addCustomerAddress
+  const { state, offlineError, form } = useActionForm(
+    // Sent on every try: the form's state only holds the last result.
+    (_state: { success: boolean; error: string | null }, data: FormData) =>
+      save({ isDefaultBilling: true, addressId: billingAddress?.id }, data),
+    { success: false, error: null }
   )
+
+  const error = offlineError ?? state.error ?? undefined
 
   const clearState = () => {
     setSuccessState(false)
   }
 
   useEffect(() => {
-    setSuccessState(!!state.success)
+    setSuccessState(state.success)
   }, [state])
 
   const currentInfo = useMemo(() => {
@@ -90,13 +86,14 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
   }, [billingAddress, regionOptions])
 
   return (
-    <form action={formAction} onReset={() => clearState()} className="w-full">
+    <ActionForm form={form} onReset={() => clearState()} className="w-full">
       <input type="hidden" name="addressId" value={billingAddress?.id} />
       <AccountInfo
         label="Billing address"
         currentInfo={currentInfo}
         isSuccess={successState}
-        isError={!!state.error}
+        isError={!!error}
+        errorMessage={error}
         clearState={clearState}
         data-testid="account-billing-address-editor"
       >
@@ -126,8 +123,8 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
           <Input
             label="Phone"
             name="phone"
-            type="phone"
-            autoComplete="phone"
+            type="tel"
+            autoComplete="tel"
             required
             defaultValue={billingAddress?.phone ?? customer?.phone ?? ""}
             data-testid="billing-phone-input"
@@ -168,12 +165,12 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
             data-testid="billing-province-input"
           />
           <NativeSelect
+            label="Country"
             name="country_code"
             defaultValue={billingAddress?.country_code || undefined}
             required
             data-testid="billing-country-code-select"
           >
-            <option value="">-</option>
             {regionOptions.map((option, i) => {
               return (
                 <option key={i} value={option?.value}>
@@ -184,7 +181,7 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
           </NativeSelect>
         </div>
       </AccountInfo>
-    </form>
+    </ActionForm>
   )
 }
 

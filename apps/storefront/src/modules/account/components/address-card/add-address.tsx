@@ -2,13 +2,15 @@
 
 import { Plus } from "@medusajs/icons"
 import { Button, Heading } from "@modules/common/components/ui"
-import { useActionState, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 
 import { addCustomerAddress } from "@lib/data/customer"
+import { useActionForm } from "@lib/hooks/use-action-form"
 import useToggleState from "@lib/hooks/use-toggle-state"
 import { HttpTypes } from "@medusajs/types"
 import CountrySelect from "@modules/checkout/components/country-select"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
+import ActionForm from "@modules/common/components/action-form"
 import Input from "@modules/common/components/input"
 import Modal from "@modules/common/components/modal"
 
@@ -21,10 +23,16 @@ const AddAddress = ({
   const [successState, setSuccessState] = useState(false)
   const { state, open, close: closeModal } = useToggleState(false)
 
-  const [formState, formAction] = useActionState(addCustomerAddress, {
+  const {
+    state: formState,
+    offlineError,
+    form,
+  } = useActionForm(addCustomerAddress, {
     success: false,
     error: null,
   } as { success: boolean; error: string | null })
+
+  const error = offlineError ?? formState.error
 
   const close = () => {
     setSuccessState(false)
@@ -59,7 +67,7 @@ const AddAddress = ({
         <Modal.Title>
           <Heading className="mb-2">Add address</Heading>
         </Modal.Title>
-        <form action={formAction}>
+        <ActionForm form={form}>
           <Modal.Body>
             <div className="flex flex-col gap-y-2">
               <div className="grid grid-cols-2 gap-x-2">
@@ -129,16 +137,18 @@ const AddAddress = ({
               <Input
                 label="Phone"
                 name="phone"
-                autoComplete="phone"
+                type="tel"
+                autoComplete="tel"
                 data-testid="phone-input"
               />
             </div>
-            {formState.error && (
+            {error && (
               <div
+                role="alert"
                 className="text-rose-500 text-small-regular py-2"
                 data-testid="address-error"
               >
-                {formState.error}
+                {error}
               </div>
             )}
           </Modal.Body>
@@ -153,10 +163,12 @@ const AddAddress = ({
               >
                 Cancel
               </Button>
-              <SubmitButton data-testid="save-button">Save</SubmitButton>
+              <SubmitButton data-testid="save-button" pendingText="Saving…">
+                Save
+              </SubmitButton>
             </div>
           </Modal.Footer>
-        </form>
+        </ActionForm>
       </Modal>
     </>
   )

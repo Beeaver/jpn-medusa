@@ -1,19 +1,23 @@
 "use client"
 
+import { OFFLINE_ERROR } from "@lib/constants"
 import {
   deleteCustomerAddress,
   updateCustomerAddress,
 } from "@lib/data/customer"
+import { useActionForm } from "@lib/hooks/use-action-form"
 import useToggleState from "@lib/hooks/use-toggle-state"
 import { PencilSquare as Edit, Trash } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import CountrySelect from "@modules/checkout/components/country-select"
+import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
+import ActionForm from "@modules/common/components/action-form"
 import Input from "@modules/common/components/input"
 import Modal from "@modules/common/components/modal"
 import { Button, Heading, Text, clx } from "@modules/common/components/ui"
-import Spinner from "@modules/common/icons/spinner"
-import React, { useActionState, useEffect, useState } from "react"
+import { LoadingSpinner } from "@xsite/common/client"
+import React, { useEffect, useState } from "react"
 
 type EditAddressProps = {
   region: HttpTypes.StoreRegion
@@ -27,13 +31,20 @@ const EditAddress: React.FC<EditAddressProps> = ({
   isActive = false,
 }) => {
   const [removing, setRemoving] = useState(false)
+  const [removeError, setRemoveError] = useState<string | null>(null)
   const [successState, setSuccessState] = useState(false)
   const { state, open, close: closeModal } = useToggleState(false)
 
-  const [formState, formAction] = useActionState(updateCustomerAddress, {
+  const {
+    state: formState,
+    offlineError,
+    form,
+  } = useActionForm(updateCustomerAddress, {
     success: false,
     error: null,
   } as { success: boolean; error: string | null })
+
+  const error = offlineError ?? formState.error
 
   const close = () => {
     setSuccessState(false)
@@ -55,7 +66,11 @@ const EditAddress: React.FC<EditAddressProps> = ({
 
   const removeAddress = async () => {
     setRemoving(true)
-    await deleteCustomerAddress(address.id)
+    setRemoveError(null)
+    const { error } = await deleteCustomerAddress(address.id).catch(() => ({
+      error: OFFLINE_ERROR,
+    }))
+    setRemoveError(error)
     setRemoving(false)
   }
 
@@ -111,19 +126,30 @@ const EditAddress: React.FC<EditAddressProps> = ({
           <button
             className="text-small-regular text-ui-fg-base flex items-center gap-x-2"
             onClick={removeAddress}
+            disabled={removing}
             data-testid="address-delete-button"
           >
-            {removing ? <Spinner /> : <Trash />}
-            Remove
+            {removing ? (
+              <span>
+                <LoadingSpinner />
+                Removing…
+              </span>
+            ) : (
+              <>
+                <Trash />
+                Remove
+              </>
+            )}
           </button>
         </div>
+        <ErrorMessage error={removeError} />
       </div>
 
       <Modal isOpen={state} close={close} data-testid="edit-address-modal">
         <Modal.Title>
           <Heading className="mb-2">Edit address</Heading>
         </Modal.Title>
-        <form action={formAction}>
+        <ActionForm form={form}>
           <input type="hidden" name="addressId" value={address.id} />
           <Modal.Body>
             <div className="grid grid-cols-1 gap-y-2">
@@ -203,14 +229,18 @@ const EditAddress: React.FC<EditAddressProps> = ({
               <Input
                 label="Phone"
                 name="phone"
-                autoComplete="phone"
+                type="tel"
+                autoComplete="tel"
                 defaultValue={address.phone || undefined}
                 data-testid="phone-input"
               />
             </div>
-            {formState.error && (
-              <div className="text-rose-500 text-small-regular py-2">
-                {formState.error}
+            {error && (
+              <div
+                role="alert"
+                className="text-rose-500 text-small-regular py-2"
+              >
+                {error}
               </div>
             )}
           </Modal.Body>
@@ -225,10 +255,12 @@ const EditAddress: React.FC<EditAddressProps> = ({
               >
                 Cancel
               </Button>
-              <SubmitButton data-testid="save-button">Save</SubmitButton>
+              <SubmitButton data-testid="save-button" pendingText="Saving…">
+                Save
+              </SubmitButton>
             </div>
           </Modal.Footer>
-        </form>
+        </ActionForm>
       </Modal>
     </>
   )

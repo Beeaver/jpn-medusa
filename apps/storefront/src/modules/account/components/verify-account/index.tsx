@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation"
 import { Button } from "@modules/common/components/ui"
 import { confirmEmailVerification } from "@lib/data/customer"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { LoadingSpinner } from "@xsite/common/client"
 
 type VerificationState = "verifying" | "success" | "error"
 
@@ -27,9 +28,9 @@ const VerifyAccount = () => {
       return
     }
 
-    confirmEmailVerification(token).then(({ success }) =>
-      setState(success ? "success" : "error")
-    )
+    confirmEmailVerification(token)
+      .catch(() => ({ success: false }))
+      .then(({ success }) => setState(success ? "success" : "error"))
   }, [token])
 
   return (
@@ -40,8 +41,9 @@ const VerifyAccount = () => {
       <h1 className="text-large-semi uppercase">Email verification</h1>
 
       {state === "verifying" && (
-        <p className="text-base-regular text-ui-fg-base">
-          Verifying your email...
+        <p role="status" className="text-base-regular text-ui-fg-base">
+          <LoadingSpinner />
+          Verifying your email…
         </p>
       )}
 
