@@ -1,6 +1,7 @@
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { listProducts } from "@lib/data/products"
+import { getJerseyOptions } from "@lib/data/jersey-options"
 import { getTeamSetup } from "@lib/data/team"
 import { getRegion } from "@lib/data/regions"
 import ProductTemplate from "@modules/products/templates"
@@ -78,7 +79,10 @@ export default async function ProductPage(props: Props) {
   }
 
   const images = getImagesForVariant(pricedProduct, selectedVariantId)
-  const { products: teamProducts } = await getTeamSetup(params.countryCode)
+  const [{ products: teamProducts }, jerseyOptions] = await Promise.all([
+    getTeamSetup(params.countryCode),
+    getJerseyOptions(params.countryCode, pricedProduct.id),
+  ])
 
   return (
     <ProductTemplate
@@ -87,6 +91,7 @@ export default async function ProductPage(props: Props) {
       images={images ?? []}
       selectedVariantId={selectedVariantId}
       isTeamJersey={!!teamProducts[pricedProduct.id]}
+      jerseyOptions={jerseyOptions}
     />
   )
 }

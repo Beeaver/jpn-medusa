@@ -23,7 +23,7 @@ import { asTeamOrder, getPricing, listTeamProducts, teamOrders } from "./store"
 
 type CartLine = { id: string; metadata?: Record<string, unknown> | null }
 
-async function getOpenCart(container: MedusaContainer, id: string) {
+export async function getOpenCart(container: MedusaContainer, id: string) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const {
     data: [cart],
@@ -77,7 +77,7 @@ export async function getCartTeamOrder(
 }
 
 /** Jerseys as they are on sale in the cart's channel, with their prices. */
-async function loadJerseys(
+export async function loadJerseys(
   container: MedusaContainer,
   cart: Awaited<ReturnType<typeof getOpenCart>>,
   ids: string[]

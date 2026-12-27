@@ -2,6 +2,7 @@ import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import type { AccountOrderLine, AccountOrderSummary } from "@xsite/ui-account1"
 import { getImageProps } from "next/image"
+import { getPrintText } from "./jersey-options"
 import { localizedPath } from "./localized-path"
 import { getTeamName, getTeamOrderId } from "./team"
 
@@ -176,6 +177,7 @@ export const toOrderLines = (
     // Imported lines know their product, but not its address.
     const handle = item.product_handle ?? item.product?.handle
     const teamName = getTeamName(item)
+    const print = getPrintText(item)
     // Before discounts, which have their own row in the totals.
     const total = item.original_total ?? item.unit_price * item.quantity
 
@@ -187,6 +189,7 @@ export const toOrderLines = (
       variant: item.variant_title ?? undefined,
       note:
         [
+          print && `Printed: ${print}`,
           teamName && `Team order: ${teamName}.`,
           getTeamOrderId(item) && !item.variant_title && teamNote,
         ]

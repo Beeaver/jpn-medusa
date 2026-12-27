@@ -1,8 +1,14 @@
 "use client"
 
+import { checkBag } from "@lib/data/bag"
 import { addToCart } from "@lib/data/cart"
 import { useLocalizedPath } from "@lib/hooks/use-localized-path"
 import { getSiteContent } from "@lib/site-content"
+import {
+  JerseyOptions,
+  PRINT_LIMITS,
+  toPdpSizeGuide,
+} from "@lib/util/jersey-options"
 import {
   getChannelLocale,
   getDisplayPrice,
@@ -23,6 +29,7 @@ type ProductDetailProps = {
   images: HttpTypes.StoreProductImage[]
   initialVariantId?: string
   isTeamJersey?: boolean
+  jerseyOptions: JerseyOptions
 }
 
 /** Product page: maps a Medusa product onto the xsite Sports product page. */
@@ -31,6 +38,7 @@ export default function ProductDetail({
   images,
   initialVariantId,
   isTeamJersey,
+  jerseyOptions: { print: printing, size_guide: sizeGuide },
 }: ProductDetailProps) {
   const router = useRouter()
   const pathname = usePathname()
@@ -69,15 +77,31 @@ export default function ProductDetail({
     router.replace(`${pathname}?v_id=${variant.id}`, { scroll: false })
   }
 
-  // A rejection is shown by the product page, which then allows a retry.
-  const handleAddToBag = async ({ quantity }: Pdp1Selection) => {
-    await addToCart({
+  const add = ({ quantity, personalisation }: Pdp1Selection) =>
+    addToCart({
       variantId: selected.id,
       quantity,
       countryCode: channel,
+      print: personalisation,
     })
+
+  // A rejection is shown by the product page, which then allows a retry.
+  const handleAddToBag = async (selection: Pdp1Selection) => {
+    await add(selection)
     router.refresh()
     openBagDrawer()
+  }
+
+  // Straight to checkout, together with anything already in the bag. The bag
+  // page explains what is wrong when it can't be checked out.
+  const handleBuyNow = async (selection: Pdp1Selection) => {
+    await add(selection)
+    // The item is in the bag now, so a failure must not lead to adding it again.
+    const isReady = await checkBag().then(
+      ({ error }) => !error,
+      () => false
+    )
+    router.push(toPath(isReady ? "/checkout" : "/cart"))
   }
 
   const rows = [
@@ -100,6 +124,16 @@ export default function ProductDetail({
         hideSizePicker={hasOneVariant}
         images={images.map(({ url }) => ({ url, alt: product.title }))}
         printOptions={[]}
+        personalisation={
+          printing
+            ? {
+                label: "Add your name and number",
+                description: printing.note ?? undefined,
+                price: printing.charge,
+                ...PRINT_LIMITS,
+              }
+            : undefined
+        }
         trustItems={trust}
         // The package's place for an action next to "Add to bag".
         wishlistAction={
@@ -118,6 +152,7 @@ export default function ProductDetail({
         }
         onSizeChange={handleSizeChange}
         onAddToBag={handleAddToBag}
+        onBuyNow={handleBuyNow}
         labels={{
           size:
             product.options?.length === 1
@@ -127,6 +162,9 @@ export default function ProductDetail({
           soldOut: "Sold out",
           stock: isLowStock ? "Only {count} left in {size}" : undefined,
           pending: "Adding to your bag…",
+          guide: "Size guide",
+          buyNow: "Buy now",
+          buyNowPending: "Opening checkout…",
           actionError:
             "We couldn't add that. There may not be enough in stock, so try a smaller quantity.",
         }}
@@ -142,6 +180,12 @@ export default function ProductDetail({
             { label: product.title },
           ],
           eyebrow: product.collection?.title,
+          sizeGuide: sizeGuide
+            ? toPdpSizeGuide(
+                sizeGuide,
+                variants.map(({ size }) => size)
+              )
+            : undefined,
           badges: [
             ...(price.discount
               ? [{ label: price.discount, tone: "accent" as const }]
