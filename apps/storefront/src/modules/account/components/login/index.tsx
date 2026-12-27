@@ -2,9 +2,10 @@ import { login } from "@lib/data/customer"
 import { useActionForm } from "@lib/hooks/use-action-form"
 import { LOGIN_VIEW } from "@modules/account/templates/login-template"
 import ErrorMessage from "@modules/checkout/components/error-message"
-import { SubmitButton } from "@modules/checkout/components/submit-button"
 import ActionForm from "@modules/common/components/action-form"
-import Input from "@modules/common/components/input"
+import Field, { FIELD } from "../field"
+import FormButton from "../form-button"
+import PasswordField from "../password-field"
 
 type Props = {
   setCurrentView: (view: LOGIN_VIEW) => void
@@ -14,67 +15,54 @@ const Login = ({ setCurrentView }: Props) => {
   const { state: message, offlineError, form } = useActionForm(login, null)
 
   return (
-    <div
-      className="max-w-sm w-full flex flex-col items-center"
-      data-testid="login-page"
-    >
-      <h1 className="text-large-semi uppercase mb-6">Welcome back</h1>
-      <p className="text-center text-base-regular text-ui-fg-base mb-8">
-        Sign in to access an enhanced shopping experience.
-      </p>
+    <div className="w-full max-w-sm" data-testid="login-page">
+      <h1 className="mb-6 text-2xl font-bold">Sign in</h1>
       {message?.state === "verification_required" && (
-        <div
-          className="w-full mb-6 text-center text-base-regular text-ui-fg-base bg-ui-bg-subtle border border-ui-border-base rounded-rounded p-4"
+        <p
+          className="mb-6 bg-muted p-4 text-sm"
           data-testid="login-verification-message"
         >
           We sent a verification link to <strong>{message.email}</strong>.
           Please verify your email, then sign in.
-        </div>
+        </p>
       )}
-      <ActionForm className="w-full" form={form}>
-        <div className="flex flex-col w-full gap-y-2">
-          <Input
-            label="Email"
+      <ActionForm className="flex flex-col gap-4" form={form}>
+        <Field label="Email">
+          <input
             name="email"
             type="email"
             autoComplete="email"
             required
+            className={FIELD}
             data-testid="email-input"
           />
-          <Input
-            label="Password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            data-testid="password-input"
-          />
-        </div>
+        </Field>
+        <PasswordField autoComplete="current-password" />
         <ErrorMessage
           error={
             offlineError ?? (message?.state === "error" ? message.error : null)
           }
           data-testid="login-error-message"
         />
-        <SubmitButton
+        <FormButton
           data-testid="sign-in-button"
-          className="w-full mt-6"
+          className="w-full uppercase"
           pendingText="Signing in…"
         >
           Sign in
-        </SubmitButton>
+        </FormButton>
       </ActionForm>
-      <span className="text-center text-ui-fg-base text-small-regular mt-6">
-        Not a member?{" "}
+      <p className="mt-6 text-center text-sm">
+        New here?{" "}
         <button
+          type="button"
           onClick={() => setCurrentView(LOGIN_VIEW.REGISTER)}
-          className="underline"
+          className="underline underline-offset-4"
           data-testid="register-button"
         >
-          Join us
+          Create an account
         </button>
-        .
-      </span>
+      </p>
     </div>
   )
 }

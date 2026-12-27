@@ -1,11 +1,11 @@
 "use client"
 
 import ActionForm from "@modules/common/components/action-form"
-import Input from "@modules/common/components/input"
+import Field, { FIELD } from "../field"
+import FormButton from "../form-button"
+import PasswordField from "../password-field"
 import { LOGIN_VIEW } from "@modules/account/templates/login-template"
 import ErrorMessage from "@modules/checkout/components/error-message"
-import { SubmitButton } from "@modules/checkout/components/submit-button"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { signup } from "@lib/data/customer"
 import { useActionForm } from "@lib/hooks/use-action-form"
 
@@ -17,107 +17,82 @@ const Register = ({ setCurrentView }: Props) => {
   const { state: message, offlineError, form } = useActionForm(signup, null)
 
   return (
-    <div
-      className="max-w-sm flex flex-col items-center"
-      data-testid="register-page"
-    >
-      <h1 className="text-large-semi uppercase mb-6">
-        Become a Jersey Pasal Nepal Member
-      </h1>
-      <p className="text-center text-base-regular text-ui-fg-base mb-4">
-        Create your Jersey Pasal Nepal Member profile, and get access to an
-        enhanced shopping experience.
-      </p>
+    <div className="w-full max-w-sm" data-testid="register-page">
+      <h1 className="mb-6 text-2xl font-bold">Create an account</h1>
       {message?.state === "verification_required" && (
-        <div
-          className="w-full mb-4 text-center text-base-regular text-ui-fg-base bg-ui-bg-subtle border border-ui-border-base rounded-rounded p-4"
+        <p
+          className="mb-6 bg-muted p-4 text-sm"
           data-testid="register-verification-message"
         >
           We sent a verification link to <strong>{message.email}</strong>.
           Please check your inbox to verify your email, then sign in.
-        </div>
+        </p>
       )}
-      <ActionForm className="w-full flex flex-col" form={form}>
-        <div className="flex flex-col w-full gap-y-2">
-          <Input
-            label="First name"
-            name="first_name"
-            required
-            autoComplete="given-name"
-            data-testid="first-name-input"
-          />
-          <Input
-            label="Last name"
-            name="last_name"
-            required
-            autoComplete="family-name"
-            data-testid="last-name-input"
-          />
-          <Input
-            label="Email"
+      <ActionForm className="flex flex-col gap-4" form={form}>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="First name">
+            <input
+              name="first_name"
+              required
+              autoComplete="given-name"
+              className={FIELD}
+              data-testid="first-name-input"
+            />
+          </Field>
+          <Field label="Last name">
+            <input
+              name="last_name"
+              required
+              autoComplete="family-name"
+              className={FIELD}
+              data-testid="last-name-input"
+            />
+          </Field>
+        </div>
+        <Field label="Email">
+          <input
             name="email"
-            required
             type="email"
+            required
             autoComplete="email"
+            className={FIELD}
             data-testid="email-input"
           />
-          <Input
-            label="Phone"
+        </Field>
+        <Field label="Phone" isOptional>
+          <input
             name="phone"
             type="tel"
             autoComplete="tel"
+            className={FIELD}
             data-testid="phone-input"
           />
-          <Input
-            label="Password"
-            name="password"
-            required
-            type="password"
-            autoComplete="new-password"
-            data-testid="password-input"
-          />
-        </div>
+        </Field>
+        <PasswordField autoComplete="new-password" />
         <ErrorMessage
           error={
             offlineError ?? (message?.state === "error" ? message.error : null)
           }
           data-testid="register-error"
         />
-        <span className="text-center text-ui-fg-base text-small-regular mt-6">
-          By creating an account, you agree to Jersey Pasal Nepal&apos;s{" "}
-          <LocalizedClientLink
-            href="/content/privacy-policy"
-            className="underline"
-          >
-            Privacy Policy
-          </LocalizedClientLink>{" "}
-          and{" "}
-          <LocalizedClientLink
-            href="/content/terms-of-use"
-            className="underline"
-          >
-            Terms of Use
-          </LocalizedClientLink>
-          .
-        </span>
-        <SubmitButton
-          className="w-full mt-6"
+        <FormButton
+          className="w-full uppercase"
           pendingText="Creating your account…"
           data-testid="register-button"
         >
-          Join
-        </SubmitButton>
+          Create account
+        </FormButton>
       </ActionForm>
-      <span className="text-center text-ui-fg-base text-small-regular mt-6">
-        Already a member?{" "}
+      <p className="mt-6 text-center text-sm">
+        Already have an account?{" "}
         <button
+          type="button"
           onClick={() => setCurrentView(LOGIN_VIEW.SIGN_IN)}
-          className="underline"
+          className="underline underline-offset-4"
         >
           Sign in
         </button>
-        .
-      </span>
+      </p>
     </div>
   )
 }

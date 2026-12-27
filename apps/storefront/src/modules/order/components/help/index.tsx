@@ -1,32 +1,45 @@
-"use client"
-
 import { getSiteContent } from "@lib/site-content"
-import { Heading } from "@modules/common/components/ui"
-import { useParams } from "next/navigation"
 
-const Help = () => {
-  const { phone, whatsapp } = getSiteContent(useParams().countryCode)
+/** Ways to reach the shop. WhatsApp opens with the order's number filled in. */
+export default function Help({
+  channel,
+  orderNumber,
+}: {
+  channel: string
+  orderNumber: number
+}) {
+  const { phone, whatsapp } = getSiteContent(channel)
   if (!phone && !whatsapp) return null
 
+  const text = encodeURIComponent(
+    `Hello, I have a question about order #${orderNumber}.`
+  )
+  const link = "inline-block py-1 underline underline-offset-4"
+
   return (
-    <div className="mt-6">
-      <Heading className="text-base-semi">Need help?</Heading>
-      <ul className="text-base-regular my-2 gap-y-2 flex flex-col">
-        {phone && (
-          <li>
-            <a href={`tel:${phone.replace(/\s/g, "")}`}>Call {phone}</a>
-          </li>
-        )}
+    <section className="text-sm">
+      <h2 className="text-base font-semibold">Need help?</h2>
+      <ul className="mt-1">
         {whatsapp && (
           <li>
-            <a href={whatsapp} target="_blank" rel="noreferrer">
+            <a
+              href={`${whatsapp}?text=${text}`}
+              target="_blank"
+              rel="noreferrer"
+              className={link}
+            >
               Message us on WhatsApp
             </a>
           </li>
         )}
+        {phone && (
+          <li>
+            <a href={`tel:${phone.replace(/\s/g, "")}`} className={link}>
+              Call {phone}
+            </a>
+          </li>
+        )}
       </ul>
-    </div>
+    </section>
   )
 }
-
-export default Help

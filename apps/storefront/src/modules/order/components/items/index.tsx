@@ -1,47 +1,74 @@
-import repeat from "@lib/util/repeat"
+import { convertToLocale } from "@lib/util/money"
+import { getTeamName, getTeamOrderId } from "@lib/util/team"
 import { HttpTypes } from "@medusajs/types"
-import { Table } from "@modules/common/components/ui"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import ItemImage from "@modules/order/components/item-image"
 
-import Divider from "@modules/common/components/divider"
-import Item from "@modules/order/components/item"
-import SkeletonLineItem from "@modules/skeletons/components/skeleton-line-item"
-
-type ItemsProps = {
+export default function Items({
+  order,
+  teamNote = "We'll send you a link to fill in names, numbers and sizes.",
+}: {
   order: HttpTypes.StoreOrder
   /** Shown on a team's jerseys that have no sizes yet. */
   teamNote?: string
-}
-
-const Items = ({ order, teamNote }: ItemsProps) => {
-  const items = order.items
+}) {
+  const format = (amount: number) =>
+    convertToLocale({ amount, currency_code: order.currency_code })
 
   return (
-    <div className="flex flex-col">
-      <Divider className="!mb-0" />
-      <Table>
-        <Table.Body data-testid="products-table">
-          {items?.length
-            ? items
-                .sort((a, b) => {
-                  return (a.created_at ?? "") > (b.created_at ?? "") ? -1 : 1
-                })
-                .map((item) => {
-                  return (
-                    <Item
-                      key={item.id}
-                      item={item}
-                      teamNote={teamNote}
-                      currencyCode={order.currency_code}
-                    />
-                  )
-                })
-            : repeat(5).map((i) => {
-                return <SkeletonLineItem key={i} />
-              })}
-        </Table.Body>
-      </Table>
-    </div>
+    <ul
+      className="divide-y divide-border border-y border-border"
+      data-testid="products-table"
+    >
+      {order.items?.map((item) => {
+        const title = item.product_title ?? item.title
+        // Imported lines know their product, but not its address.
+        const handle = item.product_handle ?? item.product?.handle
+        const teamName = getTeamName(item)
+        // Before discounts, which have their own row in the totals.
+        const total = item.original_total ?? item.unit_price * item.quantity
+
+        return (
+          <li
+            key={item.id}
+            className="flex gap-4 py-4"
+            data-testid="product-row"
+          >
+            <ItemImage src={item.thumbnail} className="size-20" />
+            <div className="min-w-0 flex-1">
+              <p className="break-words font-medium" data-testid="product-name">
+                {handle ? (
+                  <LocalizedClientLink
+                    href={`/products/${handle}`}
+                    className="hover:underline"
+                  >
+                    {title}
+                  </LocalizedClientLink>
+                ) : (
+                  title
+                )}
+              </p>
+              <div className="mt-1 text-sm text-muted-foreground">
+                {item.variant_title && (
+                  <p data-testid="product-variant">{item.variant_title}</p>
+                )}
+                {teamName && <p>Team order: {teamName}</p>}
+                {getTeamOrderId(item) && !item.variant_title && (
+                  <p>{teamNote}</p>
+                )}
+                <p>
+                  Quantity{" "}
+                  <span data-testid="product-quantity">{item.quantity}</span>
+                  {item.quantity > 1 && ` × ${format(total / item.quantity)}`}
+                </p>
+              </div>
+            </div>
+            <p className="whitespace-nowrap font-medium tabular-nums">
+              {format(total)}
+            </p>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
-
-export default Items

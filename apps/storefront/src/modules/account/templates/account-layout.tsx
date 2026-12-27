@@ -1,40 +1,32 @@
-import React from "react"
-
-import UnderlineLink from "@modules/common/components/interactive-link"
-
+import { ReactNode } from "react"
 import AccountNav from "../components/account-nav"
-import { HttpTypes } from "@medusajs/types"
 
-interface AccountLayoutProps {
-  customer: HttpTypes.StoreCustomer | null
-  children: React.ReactNode
-}
-
-const AccountLayout: React.FC<AccountLayoutProps> = ({
-  customer,
+/** Account pages next to their menu, or signing in without one. */
+export default function AccountLayout({
+  isSignedIn,
   children,
-}) => {
-  return (
-    <div className="flex-1 small:py-12" data-testid="account-page">
-      <div className="flex-1 content-container h-full max-w-5xl mx-auto bg-white flex flex-col">
-        <div className="grid grid-cols-1  small:grid-cols-[240px_1fr] py-12">
-          <div>{customer && <AccountNav customer={customer} />}</div>
-          <div className="flex-1">{children}</div>
-        </div>
-        <div className="flex flex-col small:flex-row items-end justify-between small:border-t border-gray-200 py-12 gap-8">
-          <div>
-            <h3 className="text-xl-semi mb-4">Got questions?</h3>
-            <span className="txt-medium">
-              Call us, message us on WhatsApp or visit one of our shops.
-            </span>
-          </div>
-          <div>
-            <UnderlineLink href="/contact">Contact us</UnderlineLink>
-          </div>
-        </div>
+}: {
+  isSignedIn: boolean
+  children: ReactNode
+}) {
+  if (!isSignedIn) {
+    return (
+      <div
+        className="mx-auto flex w-full max-w-md justify-center py-6"
+        data-testid="account-page"
+      >
+        {children}
       </div>
+    )
+  }
+
+  return (
+    <div
+      className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-6 md:px-8 small:grid-cols-[12rem_minmax(0,1fr)] small:gap-12 small:py-12"
+      data-testid="account-page"
+    >
+      <AccountNav />
+      <div className="min-w-0">{children}</div>
     </div>
   )
 }
-
-export default AccountLayout

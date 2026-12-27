@@ -2,7 +2,7 @@ import SkeletonAccount from "@modules/skeletons/templates/skeleton-account"
 
 export default function Loading() {
   return (
-    <div className="content-container max-w-5xl py-12 small:py-24">
+    <div className="mx-auto w-full max-w-6xl px-5 py-12 md:px-8">
       <SkeletonAccount />
     </div>
   )

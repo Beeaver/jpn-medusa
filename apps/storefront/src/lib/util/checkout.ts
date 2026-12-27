@@ -9,13 +9,16 @@ import type {
 
 /** Adapters between Medusa and the xsite checkout. */
 
-/** The form has one name field; Medusa stores a first and a last name. */
-export function toStoreAddress(address: NepalAddress, country?: string) {
-  const [firstName, ...rest] = address.name.trim().split(/\s+/)
+/** The forms have one name field; Medusa stores a first and a last name. */
+export function splitName(name: string) {
+  const [first_name, ...rest] = name.trim().split(/\s+/)
 
+  return { first_name, last_name: rest.join(" ") }
+}
+
+export function toStoreAddress(address: NepalAddress, country?: string) {
   return {
-    first_name: firstName,
-    last_name: rest.join(" "),
+    ...splitName(address.name),
     phone: address.phone.trim(),
     address_1: address.address.trim(),
     city: address.city.trim(),
