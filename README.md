@@ -137,6 +137,24 @@ an account. Passwords still work, including those from Saleor.
   anything already in the bag. If the bag has a problem, it opens the bag instead.
 - Nothing is ordered or paid before "Place order".
 
+## Size guide, and a name and number on one jersey
+
+Both are set in the admin under **Size guide and printing** (`/app/jersey-options`,
+full access only). Nothing shows in the store before that.
+
+- **Size guide**: tables in centimetres. One can be the guide for all products, and a
+  product can have its own. It shows only when the table has one of the product's sizes.
+- **Name and number**: offered on the jerseys marked there, once a price is set (0 is
+  free). Names have up to 12 characters and numbers up to 2 digits. Team orders keep
+  their own printing charge.
+- `POST /store/personalised-items` adds the jersey and sets its price: the size's price
+  plus the charge. The print is in the line item's `personalisation` metadata, so it goes
+  into the order. Medusa's own cart routes refuse that metadata
+  (`src/lib/team-orders/guard.ts`), so nobody gets a print for free.
+- Like in a team order, the price of a printed jersey stays as it was when it was added,
+  also when a sale starts or ends.
+- Staff see the names and numbers on the order's page.
+
 ## Team jersey orders
 
 A jersey marked for teams gets an "Order for team" button. The team either fills in

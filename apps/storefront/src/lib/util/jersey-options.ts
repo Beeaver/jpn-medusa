@@ -29,13 +29,22 @@ export const cleanPrintName = (value: string) =>
 export const cleanPrintNumber = (value: string) =>
   cleanNumber(value).slice(0, MAX_PRINT_NUMBER)
 
+/**
+ * @xsite/common 2.3.1 limits a dialog to half the screen without scrolling.
+ * To be removed with UI Builder request 45.
+ */
+export const DIALOG_FIT =
+  "bottom-auto max-h-[calc(100dvh-2rem)] overflow-y-auto"
+
 /** In the shape of the xsite product page. */
 export const toPdpSizeGuide = ({
   name,
   measurements,
   rows,
   note,
-}: SizeGuide): Pdp1Extra["sizeGuide"] => ({
+}: SizeGuide): Pdp1Extra["sizeGuide"] & { className: string } => ({
+  // The package's close icon is white on white.
+  className: `${DIALOG_FIT} max-w-[calc(100%-2rem)] [&>button]:text-foreground`,
   eyebrow: name,
   columns: ["Size", ...measurements.map(({ label }) => `${label} (cm)`)],
   rows: rows.map(({ size, values }) => [size, ...values]),

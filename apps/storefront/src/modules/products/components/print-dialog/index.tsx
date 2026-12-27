@@ -3,6 +3,7 @@
 import {
   cleanPrintName,
   cleanPrintNumber,
+  DIALOG_FIT,
   JerseyPrint,
   MAX_PRINT_NAME,
 } from "@lib/util/jersey-options"
@@ -10,12 +11,14 @@ import JerseyBack from "@modules/team/components/jersey-back"
 import {
   Button,
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
   ValidatedField,
   ValidatedForm,
 } from "@xsite/common/client"
+import { X } from "lucide-react"
 
 const FIELD =
   "h-12 w-full border border-input bg-background px-3 text-base font-semibold uppercase tracking-wide outline-none focus-visible:border-foreground"
@@ -48,19 +51,25 @@ export default function PrintDialog({
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent
-        showCloseButton
-        className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-none"
+        showCloseButton={false}
+        className={`${DIALOG_FIT} rounded-none`}
       >
-        <div className="flex items-start justify-between gap-4 pr-6">
+        <div className="flex items-start justify-between gap-4 pr-9">
           <DialogTitle className="font-display text-2xl">
             Add your name and number
           </DialogTitle>
           <span className="shrink-0 pt-1 font-semibold">{price}</span>
         </div>
-        <DialogDescription className={note ? undefined : "sr-only"}>
+        <DialogClose
+          aria-label="Close"
+          className="absolute right-3 top-4 flex size-10 items-center justify-center"
+        >
+          <X className="size-5" aria-hidden />
+        </DialogClose>
+        <DialogDescription className={note ? "mt-1" : "sr-only"}>
           {note || "Type what to print on the back of the jersey."}
         </DialogDescription>
-        <div className="mx-auto w-full max-w-56 bg-muted p-4">
+        <div className="my-4 bg-muted p-4 [&>svg]:mx-auto [&>svg]:max-w-44">
           <JerseyBack
             {...(isEmpty
               ? { name: "Your name", number: "10" }
