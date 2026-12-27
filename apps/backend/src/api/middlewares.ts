@@ -3,6 +3,12 @@ import {
   validateAndTransformBody,
 } from "@medusajs/framework/http"
 import { dropStaleCustomerToken } from "../lib/email-sign-in/stale-token"
+import {
+  orderPhoneGuard,
+  paymentPhoneGuard,
+  savedPhoneGuard,
+  signUpPhoneGuard,
+} from "../lib/phone/guard"
 import { staffAccessGuard } from "../lib/staff-access/guard"
 import { designUpload } from "../lib/team-orders/upload"
 import { teamLineGuard } from "../lib/team-orders/guard"
@@ -28,6 +34,30 @@ export default defineMiddlewares({
       matcher: "/store{*splat}",
       middlewares: [dropStaleCustomerToken],
     },
+    {
+      matcher: "/store/carts/:id/complete",
+      method: ["POST"],
+      middlewares: [orderPhoneGuard],
+    },
+    {
+      matcher: "/store/payment-collections/:id/payment-sessions",
+      method: ["POST"],
+      middlewares: [paymentPhoneGuard],
+    },
+    {
+      matcher: "/store/customers",
+      method: ["POST"],
+      middlewares: [signUpPhoneGuard],
+    },
+    ...[
+      "/store/customers/me",
+      "/store/customers/me/addresses",
+      "/store/customers/me/addresses/:address_id",
+    ].map((matcher) => ({
+      matcher,
+      method: ["POST" as const],
+      middlewares: [savedPhoneGuard],
+    })),
     {
       matcher: "/store/sign-in-code",
       method: ["POST"],

@@ -13,6 +13,7 @@ import {
   toNepalAddress,
   toStoreAddress,
 } from "@lib/util/checkout"
+import { INVALID_PHONE, isPhone } from "@lib/util/phone"
 import { HttpTypes } from "@medusajs/types"
 import type { CheckoutSelection, NepalAddress } from "@xsite/ui-checkout1"
 import { getBagLimits } from "./bag"
@@ -159,10 +160,9 @@ export async function submitCheckoutAddress(
   address: NepalAddress
 ): Promise<CheckoutResult> {
   const email = address.email?.trim()
-  const digits = address.phone.replace(/[\s()-]/g, "")
 
-  if (!/^\+?\d{7,15}$/.test(digits)) {
-    return { error: "Please enter a valid phone number." }
+  if (!isPhone(address.phone)) {
+    return { error: INVALID_PHONE }
   }
   if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
     return { error: "Please enter a valid email address." }
