@@ -13,8 +13,10 @@ const PAGE_SIZE = 10
 const MAX_ORDERS = 500
 
 export default async function Orders(props: {
+  params: Promise<{ countryCode: string }>
   searchParams: Promise<{ show?: string }>
 }) {
+  const { countryCode } = await props.params
   const { show } = await props.searchParams
   // In the address, so that Back from an order returns to the same list.
   const shown = Math.min(
@@ -28,21 +30,18 @@ export default async function Orders(props: {
       <PageHeading title="Orders">
         Open an order to see its progress, items and payment.
       </PageHeading>
-      <OrderOverview orders={orders} />
-      {count > orders.length && shown < MAX_ORDERS && (
-        <div className="mt-6 flex flex-wrap items-center gap-4">
-          <LocalizedClientLink
-            href={`/account/orders?show=${shown + PAGE_SIZE}`}
-            scroll={false}
-            className="inline-flex min-h-12 items-center border border-border px-6 text-sm font-semibold hover:bg-muted"
-          >
-            Show more orders
-          </LocalizedClientLink>
-          <p className="text-sm text-muted-foreground">
-            {orders.length} of {count}
-          </p>
-        </div>
-      )}
+      <OrderOverview
+        orders={orders}
+        channel={countryCode}
+        more={
+          count > orders.length && shown < MAX_ORDERS
+            ? {
+                path: `/account/orders?show=${shown + PAGE_SIZE}`,
+                count: count - orders.length,
+              }
+            : undefined
+        }
+      />
       <p className="mt-8 text-sm text-muted-foreground">
         Is an order missing? It may be under another email address.{" "}
         <LocalizedClientLink

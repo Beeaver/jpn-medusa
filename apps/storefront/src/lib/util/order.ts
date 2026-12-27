@@ -1,5 +1,9 @@
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
+import type { AccountOrderLine, AccountOrderSummary } from "@xsite/ui-account1"
+import { getImageProps } from "next/image"
+import { localizedPath } from "./localized-path"
+import { getTeamName, getTeamOrderId } from "./team"
 
 /** How orders read to customers, those imported from Saleor included. */
 
@@ -18,7 +22,7 @@ const PAYMENT_NAMES: Record<string, string> = {
 export type OrderStatus = {
   label: string
   /** Active orders still have something to come. */
-  isActive: boolean
+  active: boolean
 }
 
 /** Dates as they were in Nepal, wherever the page is rendered. */
@@ -39,22 +43,22 @@ export function getOrderStatus(order: HttpTypes.StoreOrder): OrderStatus {
   const isPickup = isPickupOrder(order)
 
   if (order.status === "canceled") {
-    return { label: "Cancelled", isActive: false }
+    return { label: "Cancelled", active: false }
   }
 
   switch (order.fulfillment_status) {
     case "delivered":
-      return { label: isPickup ? "Collected" : "Delivered", isActive: false }
+      return { label: isPickup ? "Collected" : "Delivered", active: false }
     case "partially_delivered":
       return {
         label: isPickup ? "Partly collected" : "Partly delivered",
-        isActive: true,
+        active: true,
       }
     // Saleor didn't record delivery, so its finished orders end here.
     case "shipped":
-      return { label: "Shipped", isActive: order.status !== "completed" }
+      return { label: "Shipped", active: order.status !== "completed" }
     case "partially_shipped":
-      return { label: "Partly shipped", isActive: true }
+      return { label: "Partly shipped", active: true }
     case "fulfilled":
     case "partially_fulfilled":
       return {
@@ -64,12 +68,12 @@ export function getOrderStatus(order: HttpTypes.StoreOrder): OrderStatus {
             : isPickup
             ? "Ready to collect"
             : "Packed",
-        isActive: true,
+        active: true,
       }
     default:
       return order.status === "completed"
-        ? { label: "Completed", isActive: false }
-        : { label: "Order received", isActive: true }
+        ? { label: "Completed", active: false }
+        : { label: "Order received", active: true }
   }
 }
 
@@ -143,8 +147,53 @@ function getPaymentStatus(
     : `${format(order.total)} to pay`
 }
 
-export const countItems = (order: HttpTypes.StoreOrder) => {
-  const count =
-    order.items?.reduce((sum, { quantity }) => sum + quantity, 0) ?? 0
-  return `${count} ${count === 1 ? "item" : "items"}`
-}
+/** The package shows photos at 64 by 80 pixels, without resizing them. */
+const toThumbnail = (src?: string | null) =>
+  src ? getImageProps({ src, alt: "", width: 64, height: 80 }).props.src : null
+
+/** An order in the @xsite order list. */
+export const toOrderSummary = (
+  order: HttpTypes.StoreOrder,
+  channel: string
+): AccountOrderSummary => ({
+  id: order.id,
+  number: `#${order.display_id}`,
+  date: formatOrderDate(order.created_at),
+  itemCount: order.items?.reduce((sum, { quantity }) => sum + quantity, 0) ?? 0,
+  total: order.total,
+  status: getOrderStatus(order),
+  images: order.items?.map(({ thumbnail }) => toThumbnail(thumbnail)),
+  href: localizedPath(channel, `/account/orders/details/${order.id}`),
+})
+
+/** An order's items in the @xsite order details. */
+export const toOrderLines = (
+  order: HttpTypes.StoreOrder,
+  channel: string,
+  teamNote = "We'll send you a link to fill in names, numbers and sizes."
+): AccountOrderLine[] =>
+  (order.items ?? []).map((item) => {
+    // Imported lines know their product, but not its address.
+    const handle = item.product_handle ?? item.product?.handle
+    const teamName = getTeamName(item)
+    // Before discounts, which have their own row in the totals.
+    const total = item.original_total ?? item.unit_price * item.quantity
+
+    return {
+      id: item.id,
+      image: toThumbnail(item.thumbnail),
+      title: item.product_title ?? item.title,
+      href: handle ? localizedPath(channel, `/products/${handle}`) : undefined,
+      variant: item.variant_title ?? undefined,
+      note:
+        [
+          teamName && `Team order: ${teamName}.`,
+          getTeamOrderId(item) && !item.variant_title && teamNote,
+        ]
+          .filter(Boolean)
+          .join(" ") || undefined,
+      quantity: item.quantity,
+      unitPrice: total / item.quantity,
+      total,
+    }
+  })

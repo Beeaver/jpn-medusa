@@ -5,6 +5,7 @@ import { splitName, toStoreAddress } from "@lib/util/checkout"
 import { localizedPath } from "@lib/util/localized-path"
 import { sdk } from "@lib/config"
 import { HttpTypes } from "@medusajs/types"
+import type { NepalAddress } from "@xsite/ui-checkout1"
 import { FetchError } from "@medusajs/js-sdk"
 import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
@@ -83,7 +84,7 @@ export const updateCustomer = async (
   try {
     await sdk.store.customer.update(body, {}, headers)
   } catch (error) {
-    return { success: false, error: toMessage(error) }
+    return toSaveError(error)
   }
 
   revalidateTag(await getCacheTag("customers"))
@@ -286,39 +287,34 @@ export async function transferCart() {
 
 export type SaveState = { success: boolean; error: string | null }
 
-/** Name and phone from the profile form. */
-export const saveProfile = async (
-  _state: SaveState,
-  formData: FormData
-): Promise<SaveState> => {
-  const { first_name, last_name } = splitName(formData.get("name") as string)
-  const phone = (formData.get("phone") as string).trim()
+/** For changes that need a signed-in customer. */
+const toSaveError = (error: unknown): SaveState => ({
+  success: false,
+  error:
+    (error as FetchError).status === 401
+      ? "You are signed out. Please sign in again to save this."
+      : toMessage(error),
+})
 
-  return updateCustomer({ first_name, last_name, phone })
-}
+/** Name and phone from the profile form. */
+export const saveProfile = async ({
+  name,
+  phone,
+}: {
+  name: string
+  phone: string
+}): Promise<SaveState> => updateCustomer({ ...splitName(name), phone })
 
 /**
- * Adds an address, or changes the one named by the form's `id`. Fields the
- * form doesn't have, such as an imported postal code, stay as they are.
+ * Adds an address, or changes the one with the given id. What the form doesn't
+ * have, such as an imported postal code, stays as it is.
  */
 export const saveAddress = async (
-  _state: SaveState,
-  formData: FormData
+  values: NepalAddress,
+  { channel, id }: { channel: string; id?: string }
 ): Promise<SaveState> => {
-  const id = formData.get("id") as string | null
-  const read = (name: string) => (formData.get(name) as string | null) ?? ""
-  const address = {
-    ...toStoreAddress({
-      name: read("name"),
-      phone: read("phone"),
-      address: read("address"),
-      city: read("city"),
-      district: read("district"),
-    }),
-    // The form shows both lines as one.
-    address_2: "",
-    ...(formData.has("is_default") ? { is_default_shipping: true } : {}),
-  }
+  // The form shows both lines as one.
+  const address = { ...toStoreAddress(values), address_2: "" }
   const headers = { ...(await getAuthHeaders()) }
 
   try {
@@ -328,16 +324,13 @@ export const saveAddress = async (
       await sdk.store.customer.updateAddress(id, changes, {}, headers)
     } else {
       await sdk.store.customer.createAddress(
-        {
-          ...address,
-          country_code: resolveChannel(read("channel")).country,
-        },
+        { ...address, country_code: resolveChannel(channel).country },
         {},
         headers
       )
     }
   } catch (error) {
-    return { success: false, error: toMessage(error) }
+    return toSaveError(error)
   }
 
   revalidateTag(await getCacheTag("customers"))
@@ -356,7 +349,7 @@ export const setDefaultAddress = async (id: string): Promise<SaveState> => {
       headers
     )
   } catch (error) {
-    return { success: false, error: toMessage(error) }
+    return toSaveError(error)
   }
 
   revalidateTag(await getCacheTag("customers"))
@@ -378,6 +371,6 @@ export const deleteCustomerAddress = async (
       return { success: true, error: null }
     })
     .catch((err) => {
-      return { success: false, error: toMessage(err) }
+      return toSaveError(err)
     })
 }

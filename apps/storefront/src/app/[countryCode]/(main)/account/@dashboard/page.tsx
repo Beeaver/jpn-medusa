@@ -11,7 +11,10 @@ export const metadata: Metadata = {
 
 const LATEST = 3
 
-export default async function OverviewTemplate() {
+export default async function OverviewTemplate(props: {
+  params: Promise<{ countryCode: string }>
+}) {
+  const { countryCode } = await props.params
   const [customer, latest] = await Promise.all([
     retrieveCustomer(),
     listOrders(LATEST).catch(() => null),
@@ -26,6 +29,7 @@ export default async function OverviewTemplate() {
       customer={customer}
       orders={latest?.orders ?? null}
       orderCount={latest?.count ?? 0}
+      channel={countryCode}
     />
   )
 }

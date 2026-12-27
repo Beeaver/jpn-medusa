@@ -1,7 +1,6 @@
 import { retrieveCustomer } from "@lib/data/customer"
 import PageHeading from "@modules/account/components/page-heading"
 import ProfileForm from "@modules/account/components/profile-form"
-import SignOut from "@modules/account/components/sign-out"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
@@ -23,7 +22,9 @@ export default async function Profile() {
         Your name, and the number we call about your orders.
       </PageHeading>
       <ProfileForm customer={customer} />
-      <SignOut className="mt-6 small:hidden" />
+      <p className="mt-4 max-w-xl text-sm text-muted-foreground">
+        You sign in with your email. Contact us if it needs to change.
+      </p>
     </div>
   )
 }

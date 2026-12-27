@@ -3,7 +3,6 @@ import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { ReactNode } from "react"
 import OrderOverview from "../order-overview"
-import SignOut from "../sign-out"
 
 const LINK = "text-sm font-medium underline underline-offset-4"
 
@@ -34,12 +33,14 @@ type OverviewProps = {
   /** The latest few, or null when they couldn't be loaded. */
   orders: HttpTypes.StoreOrder[] | null
   orderCount: number
+  channel: string
 }
 
 export default function Overview({
   customer,
   orders,
   orderCount,
+  channel,
 }: OverviewProps) {
   const name = fullName(customer)
   const [address] = sortAddresses(customer.addresses ?? [])
@@ -66,7 +67,7 @@ export default function Overview({
           )}
         </div>
         {orders ? (
-          <OrderOverview orders={orders} />
+          <OrderOverview orders={orders} channel={channel} />
         ) : (
           <p className="bg-muted p-6 text-sm">
             We couldn&apos;t load your orders. Please reload the page.
@@ -107,8 +108,6 @@ export default function Overview({
           <p>{customer.phone || "No phone number yet"}</p>
         </Card>
       </div>
-
-      <SignOut className="mt-6 small:hidden" />
     </div>
   )
 }

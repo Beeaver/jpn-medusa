@@ -9,7 +9,10 @@ export const metadata: Metadata = {
   description: "View your addresses",
 }
 
-export default async function Addresses() {
+export default async function Addresses(props: {
+  params: Promise<{ countryCode: string }>
+}) {
+  const { countryCode } = await props.params
   const customer = await retrieveCustomer()
 
   if (!customer) {
@@ -21,7 +24,7 @@ export default async function Addresses() {
       <PageHeading title="Addresses">
         Save the places we deliver to, and choose the one checkout starts with.
       </PageHeading>
-      <AddressBook customer={customer} />
+      <AddressBook customer={customer} channel={countryCode} />
     </div>
   )
 }
