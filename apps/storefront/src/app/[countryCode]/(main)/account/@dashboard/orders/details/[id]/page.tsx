@@ -1,4 +1,6 @@
 import { retrieveOrder } from "@lib/data/orders"
+import { listOrderTeams } from "@lib/data/team"
+import { getTeamOrderId } from "@lib/util/team"
 import OrderDetailsTemplate from "@modules/order/templates/order-details-template"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -29,5 +31,9 @@ export default async function OrderDetailPage(props: Props) {
     notFound()
   }
 
-  return <OrderDetailsTemplate order={order} />
+  const teams = order.items?.some(getTeamOrderId)
+    ? await listOrderTeams(order.id)
+    : []
+
+  return <OrderDetailsTemplate order={order} teams={teams} />
 }

@@ -11,9 +11,14 @@ import Thumbnail from "@modules/products/components/thumbnail"
 type ItemProps = {
   item: HttpTypes.StoreCartLineItem | HttpTypes.StoreOrderLineItem
   currencyCode: string
+  teamNote?: string
 }
 
-const Item = ({ item, currencyCode }: ItemProps) => {
+const Item = ({
+  item,
+  currencyCode,
+  teamNote = "We'll send you a link to fill in names, numbers and sizes.",
+}: ItemProps) => {
   return (
     <Table.Row className="w-full" data-testid="product-row">
       <Table.Cell className="!pl-0 p-4 w-24">
@@ -36,9 +41,7 @@ const Item = ({ item, currencyCode }: ItemProps) => {
           />
         ) : (
           getTeamOrderId(item) && (
-            <Text className="text-ui-fg-subtle">
-              We&apos;ll send you a link to fill in names, numbers and sizes.
-            </Text>
+            <Text className="text-ui-fg-subtle">{teamNote}</Text>
           )
         )}
         {getPrintText(item) && (

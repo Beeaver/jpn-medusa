@@ -385,6 +385,59 @@ medusaIntegrationTestRunner({
         ])
       })
 
+      it("shows the players to the customer who owns the order", async () => {
+        const customer = async (email: string) => {
+          const { data: registered } = await api.post(
+            "/auth/customer/emailpass/register",
+            { email, password: "supersecret" }
+          )
+          const bearer = (token: string) => ({
+            headers: { ...store.headers, authorization: `Bearer ${token}` },
+          })
+          await api.post("/store/customers", { email }, bearer(registered.token))
+          const { data } = await api.post("/auth/customer/emailpass", {
+            email,
+            password: "supersecret",
+          })
+          return bearer(data.token)
+        }
+        const [buyer, stranger] = [
+          await customer("coach@team.test"),
+          await customer("other@team.test"),
+        ]
+        const { cart, id } = await byQuantity()
+        await api.post(`/store/carts/${cart.id}/customer`, {}, buyer)
+        const order = await checkOut(cart.id)
+
+        const path = `/store/customers/me/team-orders?order_id=${order.id}`
+        const teams = async (who: any) => (await api.get(path, who)).data.team_orders
+        expect(await teams(buyer)).toEqual([
+          expect.objectContaining({ status: "collecting", filled: 0, players: [] }),
+        ])
+
+        const { revision } = await admin(id)
+        await admin(`${id}/players`, { revision, players: squad() })
+        await admin(`${id}/link`, {})
+        const [team] = await teams(buyer)
+        expect(team).toMatchObject({
+          team_name: "Everest FC",
+          status: "submitted",
+          filled: 5,
+          players: squad(),
+        })
+        expect(team.jerseys.map((j: any) => [j.role, j.quantity])).toEqual([
+          ["player", 4],
+          ["goalkeeper", 1],
+        ])
+        expect(JSON.stringify(team)).not.toContain("link")
+
+        expect(await teams(stranger)).toEqual([])
+        expect((await refusal(teams(store)))[0]).toBe(401)
+        expect(
+          (await refusal(api.get("/store/customers/me/team-orders", buyer)))[0]
+        ).toBe(400)
+      })
+
       it("says which sizes are short, and leaves the order alone", async () => {
         const cart = await newCart()
         const { data } = await addTeam({

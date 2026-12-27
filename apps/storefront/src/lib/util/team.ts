@@ -51,6 +51,17 @@ export type BagTeamOrder = {
   players: TeamPlayer[]
 }
 
+/** A team order in the signed-in customer's own order. */
+export type CustomerTeamOrder = {
+  id: string
+  team_name: string
+  status: "collecting" | "submitted" | "ready" | "printing" | "done"
+  /** Jerseys that have all their details. */
+  filled: number
+  jerseys: (TeamJersey & { quantity: number })[]
+  players: TeamPlayer[]
+}
+
 /** What the team sees behind its link. */
 export type TeamLink = {
   team_name: string
