@@ -19,11 +19,14 @@ export async function adminFetch<T>(
 ): Promise<T> {
   const base =
     typeof __BACKEND_URL__ === "string" ? __BACKEND_URL__.replace(/\/$/, "") : ""
+  // The browser sets the type of a form itself, with its boundary.
+  const isForm = body instanceof FormData
   const response = await fetch(`${base}/admin/${path}`, {
     method,
     credentials: "include",
-    headers: body ? { "content-type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
+    headers:
+      body && !isForm ? { "content-type": "application/json" } : undefined,
+    body: isForm ? body : body ? JSON.stringify(body) : undefined,
   })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {

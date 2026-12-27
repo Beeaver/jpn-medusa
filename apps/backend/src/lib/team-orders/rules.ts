@@ -93,6 +93,28 @@ export const TeamOrderInput = z
   .strict()
 export type TeamOrderInput = z.infer<typeof TeamOrderInput>
 
+/**
+ * message:  a line of text
+ * design:   pictures from the shop, as a new version
+ * changes:  the customer sent the design back
+ * approval: the customer accepted the design, which locks it
+ * reopened: the shop undid that
+ */
+export const ENTRY_KINDS = [
+  "message",
+  "design",
+  "changes",
+  "approval",
+  "reopened",
+] as const
+export type EntryKind = (typeof ENTRY_KINDS)[number]
+
+/** An approved design goes with its list, so a complete list is locked too. */
+export const isListLocked = (teamOrder: {
+  approved_version: number | null
+  status: TeamStatus
+}) => teamOrder.approved_version !== null && teamOrder.status !== "collecting"
+
 export const invalid = (message: string) =>
   new MedusaError(MedusaError.Types.INVALID_DATA, message)
 

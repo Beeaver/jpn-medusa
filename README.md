@@ -15,7 +15,9 @@ Both apps started from `templates/template-ecommerce-1` in Beeaver/ui-builder.
 
 - **Store**: one region, Nepal, in NPR. Prices include tax, as on the current site.
 - **Shipping**: Inside Valley NPR 150, Outside Valley NPR 250, and free pickup at
-  Newroad (Kathmandu) or Pokhara. Seeded on the first `medusa db:migrate` by
+  Newroad (Kathmandu) or Pokhara. Both shops deliver at these prices, and each has its
+  own delivery options in the admin, so change a price at both. One shop must have
+  the whole bag in stock; if both do, Newroad sends it. Seeded on the first `medusa db:migrate` by
   `apps/backend/src/migration-scripts/initial-data-seed.ts`.
 - **Payments**: cash on delivery or pay at store (Medusa's manual provider), and
   eSewa ePay v2 (`apps/backend/src/modules/esewa`).
@@ -179,6 +181,15 @@ quantity and fills in the players later. Goalkeeper jerseys can be added to both
 - **In the account**, the signed-in customer who placed the order sees the players and
   the printing status in its order details. The order confirmation page, which works
   without signing in, does not show them.
+- **Design and messages**: staff send a design (PNG, JPG or WebP) on the team order's
+  page. The customer sees it in their order details, and approves it or sends it back
+  with a note. Each new design is a new version, and earlier ones stay visible.
+  An approval locks the design, the messages and a complete list of players for both
+  sides. Staff can reopen it until the jerseys are done; the customer then has to
+  approve again. The customer is emailed about designs and messages once SMTP is set
+  up, and has to sign in with the order's email. Staff see new answers in the Design
+  column of the list; they are not emailed. Pictures have addresses that can't be
+  guessed, but whoever has one can open it.
 - Limited staff see the team orders of their own channels.
 - The code is in `apps/backend/src/lib/team-orders` and `src/modules/team-orders`,
   and in `apps/storefront/src/modules/team`.

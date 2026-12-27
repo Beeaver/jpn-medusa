@@ -22,6 +22,7 @@ import {
   countJerseys,
   countSizes,
   invalid,
+  isListLocked,
   JerseyRole,
   LINK_DAYS,
   PRODUCTION_STATUSES,
@@ -31,8 +32,15 @@ import {
 } from "./rules"
 import { asTeamOrder, TeamOrderRecord, teamOrders } from "./store"
 
+/**
+ * approved: locked
+ * changes, message: the shop's turn, the customer sent the design back or wrote
+ * waiting: the customer's turn
+ */
+export type DesignState = "approved" | "changes" | "message" | "waiting"
+
 /** Team orders with the order that was made from their cart. */
-const PLACED = `
+export const PLACED = `
   from team_order t
   join order_cart oc on oc.cart_id = t.cart_id and oc.deleted_at is null
   join "order" o on o.id = oc.order_id and o.deleted_at is null
@@ -54,6 +62,8 @@ export type TeamOrderRow = {
   quantity: number
   filled: number
   goalkeepers: number
+  /** Where the design stands. Null while nothing was said or sent. */
+  design: DesignState | null
 }
 
 export type TeamOrderList = {
@@ -98,7 +108,10 @@ export async function listTeamOrders(
     pg.raw(
       `select t.*, o.id as order_id, o.display_id, o.email, o.sales_channel_id,
          o.created_at as ordered_at, o.canceled_at is not null as canceled,
-         concat_ws(' ', a.first_name, a.last_name) as customer
+         concat_ws(' ', a.first_name, a.last_name) as customer,
+         (select e.author || ':' || e.kind from team_order_entry e
+          where e.team_order_id = t.id and e.deleted_at is null
+          order by e.created_at desc, e.id desc limit 1) as last_entry
        ${matching} and (:status::text is null or t.status = :status)
        order by o.created_at desc, t.id limit :limit offset :offset`,
       bindings
@@ -133,6 +146,14 @@ export async function listTeamOrders(
         goalkeepers: countJerseys(
           jerseys.filter((j) => j.role === "goalkeeper")
         ),
+        design:
+          row.approved_version !== null
+            ? "approved"
+            : row.last_entry?.startsWith("customer:")
+            ? row.last_entry === "customer:changes"
+              ? "changes"
+              : "message"
+            : row.last_entry && "waiting",
       }
     }),
     count: status
@@ -142,17 +163,19 @@ export async function listTeamOrders(
   }
 }
 
-type PlacedOrder = {
+export type PlacedOrder = {
   id: string
   display_id: number
   canceled: boolean
   sales_channel_id: string | null
+  customer_id: string | null
+  email: string | null
 }
 
-const gone = (message = "This team order was not found") =>
+export const gone = (message = "This team order was not found") =>
   new MedusaError(MedusaError.Types.NOT_FOUND, message)
 
-async function getPlaced(
+export async function getPlaced(
   container: MedusaContainer,
   filter: { id: string } | { link_token: string }
 ): Promise<{ teamOrder: TeamOrderRecord; order: PlacedOrder }> {
@@ -162,7 +185,7 @@ async function getPlaced(
     throw gone()
   }
   const { rows } = await pg.raw(
-    `select o.id, o.display_id, o.sales_channel_id, o.canceled_at is not null as canceled
+    `select o.id, o.display_id, o.sales_channel_id, o.customer_id, o.email, o.canceled_at is not null as canceled
      ${PLACED} and t.id = ?`,
     [row.id]
   )
@@ -175,7 +198,7 @@ async function getPlaced(
 export type TeamSize = { variant_id: string; title: string }
 
 /** Every size of the jerseys, in the shop's order. */
-async function loadSizes(
+export async function loadSizes(
   container: MedusaContainer,
   jerseys: TeamJersey[]
 ): Promise<Map<string, TeamSize[]>> {
@@ -196,14 +219,14 @@ async function loadSizes(
   return sizes
 }
 
-const withSizes = (jerseys: TeamJersey[], sizes: Map<string, TeamSize[]>) =>
+export const withSizes = (jerseys: TeamJersey[], sizes: Map<string, TeamSize[]>) =>
   jerseys.map((jersey) => ({
     ...jersey,
     sizes: sizes.get(jersey.product_id) ?? [],
   }))
 
 /** One change to a team order at a time, on whichever server it arrives. */
-const locked = <T>(
+export const locked = <T>(
   container: MedusaContainer,
   id: string,
   work: () => Promise<T>
@@ -221,10 +244,11 @@ type Changes = Partial<
     | "link_token"
     | "link_expires_at"
     | "revision"
+    | "approved_version"
   >
 >
 
-const save = (
+export const save = (
   container: MedusaContainer,
   id: string,
   { players, ...changes }: Changes
@@ -252,6 +276,11 @@ async function savePlayers(
   submit: boolean
 ) {
   assertEditable(teamOrder, order)
+  if (isListLocked(teamOrder)) {
+    throw invalid(
+      "The design is approved, so this list can't change any more. The shop can reopen the design."
+    )
+  }
   if (input.revision !== teamOrder.revision) {
     throw new MedusaError(
       // Medusa replaces the message of a CONFLICT with its own.
@@ -603,41 +632,6 @@ async function putSizesOnOrder(
   }
 }
 
-// The customer, in their account
-
-export type CustomerTeamOrder = Pick<
-  TeamOrderRecord,
-  "id" | "team_name" | "status" | "players"
-> & {
-  /** Jerseys that have all their details. */
-  filled: number
-  jerseys: TeamLinkData["jerseys"]
-}
-
-/** The team orders in one of the customer's own orders. */
-export async function listCustomerTeamOrders(
-  container: MedusaContainer,
-  customerId: string,
-  orderId: string
-): Promise<CustomerTeamOrder[]> {
-  const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
-  const { rows } = await pg.raw(
-    `select t.id, t.team_name, t.status, t.jerseys, t.players
-     ${PLACED} and o.id = ? and o.customer_id = ? order by t.created_at, t.id`,
-    [orderId, customerId]
-  )
-  return Promise.all(
-    rows.map(async ({ id, team_name, status, jerseys, players }: TeamOrderRecord) => ({
-      id,
-      team_name,
-      status,
-      players,
-      filled: countFilled(players),
-      jerseys: withSizes(jerseys, await loadSizes(container, jerseys)),
-    }))
-  )
-}
-
 // The team, through the link
 
 export type TeamLinkData = {
@@ -645,6 +639,8 @@ export type TeamLinkData = {
   order_number: number
   expires_at: string
   submitted: boolean
+  /** The design is approved, so the list is read-only. */
+  locked: boolean
   revision: number
   jerseys: {
     product_id: string
@@ -687,6 +683,7 @@ export async function getTeamLink(
     order_number: order.display_id,
     expires_at: teamOrder.link_expires_at!.toISOString(),
     submitted: teamOrder.status === "submitted",
+    locked: isListLocked(teamOrder),
     revision: teamOrder.revision,
     jerseys: withSizes(teamOrder.jerseys, sizes),
     players: teamOrder.players,

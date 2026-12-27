@@ -385,22 +385,24 @@ medusaIntegrationTestRunner({
         ])
       })
 
+      /** Signed in, with an account of their own. */
+      const customer = async (email: string) => {
+        const { data: registered } = await api.post(
+          "/auth/customer/emailpass/register",
+          { email, password: "supersecret" }
+        )
+        const bearer = (token: string) => ({
+          headers: { ...store.headers, authorization: `Bearer ${token}` },
+        })
+        await api.post("/store/customers", { email }, bearer(registered.token))
+        const { data } = await api.post("/auth/customer/emailpass", {
+          email,
+          password: "supersecret",
+        })
+        return bearer(data.token)
+      }
+
       it("shows the players to the customer who owns the order", async () => {
-        const customer = async (email: string) => {
-          const { data: registered } = await api.post(
-            "/auth/customer/emailpass/register",
-            { email, password: "supersecret" }
-          )
-          const bearer = (token: string) => ({
-            headers: { ...store.headers, authorization: `Bearer ${token}` },
-          })
-          await api.post("/store/customers", { email }, bearer(registered.token))
-          const { data } = await api.post("/auth/customer/emailpass", {
-            email,
-            password: "supersecret",
-          })
-          return bearer(data.token)
-        }
         const [buyer, stranger] = [
           await customer("coach@team.test"),
           await customer("other@team.test"),
@@ -436,6 +438,131 @@ medusaIntegrationTestRunner({
         expect(
           (await refusal(api.get("/store/customers/me/team-orders", buyer)))[0]
         ).toBe(400)
+      })
+
+      it("agrees on a design, which locks it and the list", async () => {
+        const [buyer, stranger] = [
+          await customer("coach@team.test"),
+          await customer("other@team.test"),
+        ]
+        const { cart, id } = await byQuantity()
+        await api.post(`/store/carts/${cart.id}/customer`, {}, buyer)
+        const order = await checkOut(cart.id)
+        const mine = async () =>
+          (
+            await api.get(
+              `/store/customers/me/team-orders?order_id=${order.id}`,
+              buyer
+            )
+          ).data.team_orders[0].conversation
+        const answer = (body: any, who: any = buyer) =>
+          api.post(`/store/customers/me/team-orders/${id}/answers`, body, who)
+        const png = Buffer.from("89504e470d0a1a0a00", "hex")
+        const send = (contents: Buffer[], text = "", who = owner) => {
+          const form = new FormData()
+          contents.forEach((c) => form.append("files", new Blob([new Uint8Array(c)]), "x.png"))
+          form.append("text", text)
+          return api.post(`/admin/team-orders/${id}/designs`, form, who)
+        }
+        const state = async () =>
+          (await api.get("/admin/team-orders", owner)).data.team_orders[0].design
+
+        expect(await state()).toBeNull()
+        await answer({ kind: "message", text: "  We'd like blue sleeves " })
+        expect(await state()).toBe("message")
+        expect(await refusal(answer({ kind: "approval", version: 1 }))).toEqual([
+          400,
+          expect.stringContaining("newer design"),
+        ])
+
+        // Only real pictures, whatever they are called.
+        expect(await refusal(send([Buffer.from("<html>")]))).toEqual([
+          400,
+          expect.stringContaining("PNG"),
+        ])
+        expect((await refusal(send([])))[0]).toBe(400)
+        expect((await refusal(send(Array(7).fill(png))))[0]).toBe(400)
+
+        const { data: first } = await send([png, png], "Blue sleeves")
+        expect(first.conversation.latest_version).toBe(1)
+        expect(await state()).toBe("waiting")
+        const seen = await mine()
+        expect(seen.entries.map((e: any) => [e.author, e.kind, e.text])).toEqual([
+          ["customer", "message", "We'd like blue sleeves"],
+          ["shop", "design", "Blue sleeves"],
+        ])
+        expect(seen.entries[1].images).toHaveLength(2)
+        expect(JSON.stringify(seen)).not.toMatch(/staff_name|owner@/)
+
+        expect((await refusal(answer({ kind: "changes", version: 1 })))[0]).toBe(400)
+        await answer({ kind: "changes", version: 1, text: "Darker blue" })
+        expect(await state()).toBe("changes")
+        await send([png])
+        expect((await refusal(answer({ kind: "approval", version: 1 })))[0]).toBe(400)
+
+        // Nobody else can read or answer.
+        for (const [who, status] of [[stranger, 404], [store, 401]]) {
+          expect(
+            (await refusal(answer({ kind: "approval", version: 2 }, who)))[0]
+          ).toBe(status)
+        }
+        const user = await container
+          .resolve(Modules.USER)
+          .createUsers({ email: "elsewhere@jpn.test" })
+        await setStaffAccess(container, [
+          { email: user.email, full_access: false, sales_channel_ids: [elsewhere.id] },
+        ])
+        const outsider = as(user.id, user.email)
+        const path = `/admin/team-orders/${id}`
+        for (const refused of [
+          () => api.get(`${path}/conversation`, outsider),
+          () => api.post(`${path}/messages`, { text: "Hi" }, outsider),
+          () => api.post(`${path}/reopen`, {}, outsider),
+          () => send([png], "", outsider),
+        ]) {
+          expect([403, 404]).toContain((await refusal(refused()))[0])
+        }
+
+        // The list is still empty, so it stays open after the approval.
+        const { data: approved } = await answer({ kind: "approval", version: 2 })
+        expect(approved.conversation).toMatchObject({
+          approved_version: 2,
+          closed: true,
+          list_locked: false,
+        })
+        expect(await state()).toBe("approved")
+        const players = (revision: number) =>
+          admin(`${id}/players`, { revision, players: squad() })
+        const { revision } = await players(1)
+        expect(await refusal(players(revision))).toEqual([
+          400,
+          expect.stringContaining("design is approved"),
+        ])
+        const { link } = await admin(`${id}/link`, {})
+        const token = link.url.split("/").pop()
+        expect(
+          (await api.get(`/store/team-links/${token}`, store)).data.team.locked
+        ).toBe(true)
+        for (const refused of [
+          () => send([png]),
+          () => api.post(`${path}/messages`, { text: "Hi" }, owner),
+          () => answer({ kind: "message", text: "Wait" }),
+          () => answer({ kind: "approval", version: 2 }),
+        ]) {
+          expect((await refusal(refused()))[0]).toBe(400)
+        }
+
+        const { data: reopened } = await api.post(`${path}/reopen`, {}, owner)
+        expect(reopened.conversation).toMatchObject({
+          approved_version: null,
+          closed: false,
+          list_locked: false,
+        })
+        await players(revision)
+        await answer({ kind: "approval", version: 2 })
+        // Putting the sizes on the order is still possible.
+        expect((await admin(`${id}/confirm`, {})).status).toBe("ready")
+        expect((await mine()).list_locked).toBe(true)
       })
 
       it("says which sizes are short, and leaves the order alone", async () => {

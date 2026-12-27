@@ -20,6 +20,8 @@ const TeamOrder = model
     players: model.json(),
     /** Goes up with every save, so nobody overwrites changes they haven't seen. */
     revision: model.number().default(1),
+    /** The design the customer approved. Nothing changes after that. */
+    approved_version: model.number().nullable(),
     link_token: model.text().unique().nullable(),
     link_expires_at: model.dateTime().nullable(),
   })
