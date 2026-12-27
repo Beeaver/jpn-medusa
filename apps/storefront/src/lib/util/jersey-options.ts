@@ -1,9 +1,6 @@
-import type { Pdp1Extra } from "@xsite/ui-pdp1"
-import { cleanName, cleanNumber } from "./team"
+import type { JerseyPrint, Pdp1Extra } from "@xsite/ui-pdp1"
 
 /** Size guide and printing: shapes from /store/jersey-options, and helpers. */
-
-export type JerseyPrint = { name: string; number: string }
 
 export type SizeGuide = {
   name: string
@@ -19,44 +16,33 @@ export type JerseyOptions = {
   size_guide: SizeGuide | null
 }
 
-/** The backend refuses more than this. */
-export const MAX_PRINT_NAME = 12
-const MAX_PRINT_NUMBER = 2
+/** What fits on a jersey. The backend refuses more. */
+export const PRINT_LIMITS = { maxNameLength: 12, maxNumberLength: 2 }
 
-export const cleanPrintName = (value: string) =>
-  cleanName(value).slice(0, MAX_PRINT_NAME)
-
-export const cleanPrintNumber = (value: string) =>
-  cleanNumber(value).slice(0, MAX_PRINT_NUMBER)
+const sameSize = (a: string, b: string) =>
+  a.trim().toLowerCase() === b.trim().toLowerCase()
 
 /**
- * @xsite/common 2.3.1 limits a dialog to half the screen without scrolling.
- * To be removed with UI Builder request 45.
+ * In the shape of the xsite product page, which finds a row's size by its
+ * exact label. The shop may have typed it differently.
  */
-export const DIALOG_FIT =
-  "bottom-auto max-h-[calc(100dvh-2rem)] overflow-y-auto"
-
-/** In the shape of the xsite product page. */
-export const toPdpSizeGuide = ({
-  name,
-  measurements,
-  rows,
-  note,
-}: SizeGuide): Pdp1Extra["sizeGuide"] & { className: string } => ({
-  // The package's close icon is white on white.
-  className: `${DIALOG_FIT} max-w-[calc(100%-2rem)] [&>button]:text-foreground`,
+export const toPdpSizeGuide = (
+  { name, measurements, rows, note }: SizeGuide,
+  sizes: string[]
+): Pdp1Extra["sizeGuide"] => ({
+  title: "Size guide",
   eyebrow: name,
-  columns: ["Size", ...measurements.map(({ label }) => `${label} (cm)`)],
-  rows: rows.map(({ size, values }) => [size, ...values]),
-  note:
-    [
-      ...measurements.flatMap(({ label, help }) =>
-        help ? `${label}: ${help.replace(/[.\s]+$/, "")}.` : []
-      ),
-      note,
-    ]
-      .filter(Boolean)
-      .join(" ") || undefined,
+  columns: ["Size", ...measurements.map(({ label }) => label)],
+  rows: rows.map(({ size, values }) => [
+    sizes.find((label) => sameSize(label, size)) ?? size,
+    ...values,
+  ]),
+  units: true,
+  help: measurements.flatMap(({ label, help }) =>
+    help ? { label, text: help } : []
+  ),
+  note: note ?? undefined,
+  closeLabel: "Close",
 })
 
 /** "ASHA 07" for a jersey in a bag or order that has a print. */

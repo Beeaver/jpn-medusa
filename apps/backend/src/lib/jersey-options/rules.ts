@@ -1,8 +1,13 @@
+/// <reference lib="es2022.intl" />
 import { z } from "@medusajs/framework/zod"
 import { invalid, PRINTABLE } from "../team-orders/rules"
 
-/** What fits on the back of one jersey. */
-export const MAX_PRINT_NAME = 12
+/** What fits on the back of one jersey, in letters as people count them. */
+const MAX_PRINT_NAME = 12
+
+/** One Nepali letter with its signs can be several characters. */
+const countLetters = (text: string) =>
+  [...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(text)].length
 
 export type PrintSettings = {
   print_charge: number | null
@@ -30,7 +35,12 @@ export const PersonalisedItemInput = z
     cart_id: z.string().min(1),
     variant_id: z.string().min(1),
     quantity: z.number().int().min(1).max(99),
-    name: z.string().trim().max(MAX_PRINT_NAME).regex(PRINTABLE),
+    name: z
+      .string()
+      .trim()
+      .max(100)
+      .regex(PRINTABLE)
+      .refine((name) => countLetters(name) <= MAX_PRINT_NAME),
     number: z.string().trim().regex(/^\d{0,2}$/),
   })
   .strict()

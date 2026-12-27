@@ -18,6 +18,11 @@ describe("a name and number", () => {
   it.each([
     { name: "Asha Rai" },
     { name: "बिना थापा" },
+    { name: "K.C." },
+    // More than 12 characters, but not more than 12 letters.
+    { name: "कृष्णप्रसाद ज्ञवाली" },
+    // With an invisible joiner.
+    { name: "गर्\u200dयो" },
     { name: "" },
     { number: "" },
     { number: "0" },

@@ -27,10 +27,10 @@ export function toStoreLines(
           [
             item.variant_title,
             teamOrderId && `Team order: ${getTeamName(item)}`,
-            print && `Printed: ${print}`,
           ]
             .filter(Boolean)
             .join(" · ") || undefined,
+        tag: print ? { text: print, note: "Printed" } : undefined,
         thumbnail: item.thumbnail,
         href: item.product_handle
           ? toPath(

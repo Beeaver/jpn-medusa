@@ -3,9 +3,9 @@
 import { channelHeaders, getChannel, CHANNELS } from "@lib/channels"
 import { localizedPath } from "@lib/util/localized-path"
 import { sdk } from "@lib/config"
-import { JerseyPrint } from "@lib/util/jersey-options"
 import medusaError from "@lib/util/medusa-error"
 import { HttpTypes } from "@medusajs/types"
+import type { JerseyPrint } from "@xsite/ui-pdp1"
 import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import {
