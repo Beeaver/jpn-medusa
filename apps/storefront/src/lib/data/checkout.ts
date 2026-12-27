@@ -94,9 +94,9 @@ export async function retrieveLastOrder(): Promise<LastOrder | null> {
 }
 
 /**
- * Fills in an untouched checkout like the customer's latest order, so that it
- * opens at the review. Without such an order, or if its delivery option is not
- * offered for this bag, checkout opens at its first step as usual.
+ * Fills in an untouched checkout like the customer's latest order, so that they
+ * only have to check it. Without such an order, or if its delivery option is
+ * not offered for this bag, they choose the delivery themselves.
  */
 export async function prefillCheckout(): Promise<void> {
   try {
@@ -300,7 +300,7 @@ export async function prepareOrder(
       (!!address.address_1 || (!!option && isPickup(option)))
     if (!hasShipping || !hasAddress) {
       return {
-        error: "Your delivery details changed. Please go back and check them.",
+        error: "Your delivery details changed. Please check them.",
       }
     }
     if (cart.total !== reviewedTotal) {

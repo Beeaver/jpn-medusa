@@ -1,7 +1,6 @@
 import { isEsewa, isManual } from "@lib/constants"
 import { HttpTypes } from "@medusajs/types"
 import type {
-  CheckoutStep,
   NepalAddress,
   PaymentMethod,
   ShippingOption,
@@ -67,36 +66,18 @@ export function isPickup(option: HttpTypes.StoreCartShippingOption) {
 }
 
 /**
- * Where checkout opens: at the first step that still needs the customer, with
- * their earlier choices selected.
+ * The delivery and payment to open checkout with: what the customer chose for
+ * this bag, or the payment of their latest order.
  */
-export function getCheckoutStart(
+export function getCheckoutChoices(
   cart: HttpTypes.StoreCart,
-  hasPaymentError: boolean,
   lastOrder: LastOrder | null
-): {
-  initialStep: CheckoutStep
-  initialShippingId?: string
-  initialPaymentId?: string
-} {
-  const paymentId = cart.payment_collection?.payment_sessions?.[0]?.provider_id
-  // eSewa does not reopen a transaction, and this one may have been used
-  // already. Choosing the payment again starts a new one.
-  const mustPickPayment = hasPaymentError || isEsewa(paymentId)
-
+): { initialShippingId?: string; initialPaymentId?: string } {
   return {
-    // An address the cart doesn't have yet is only a suggestion to confirm.
-    initialStep: !cart.shipping_address?.first_name
-      ? "address"
-      : mustPickPayment
-      ? "payment"
-      : "review",
     initialShippingId:
       cart.shipping_methods?.at(-1)?.shipping_option_id ?? undefined,
-    // No payment is started yet for the one used last time. Placing the order
-    // starts it.
     initialPaymentId:
-      paymentId ??
+      cart.payment_collection?.payment_sessions?.[0]?.provider_id ??
       lastOrder?.payment_collections?.[0]?.payments?.[0]?.provider_id,
   }
 }
