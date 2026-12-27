@@ -1,45 +1,46 @@
-"use client"
-
-import { Button } from "@modules/common/components/ui"
-
-import OrderCard from "../order-card"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { localizedPath } from "@lib/util/localized-path"
+import { toOrderSummary } from "@lib/util/order"
+import { getChannelLocale } from "@lib/util/xsite"
 import { HttpTypes } from "@medusajs/types"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { AccountOrderList } from "@xsite/ui-account1"
+import OrderLink from "../order-link"
 
-const OrderOverview = ({ orders }: { orders: HttpTypes.StoreOrder[] }) => {
-  if (orders?.length) {
-    return (
-      <div className="flex flex-col gap-y-8 w-full">
-        {orders.map((o) => (
-          <div
-            key={o.id}
-            className="border-b border-gray-200 pb-6 last:pb-0 last:border-none"
-          >
-            <OrderCard order={o} />
-          </div>
-        ))}
-      </div>
-    )
-  }
-
-  return (
-    <div
-      className="w-full flex flex-col items-center gap-y-4"
-      data-testid="no-orders-container"
-    >
-      <h2 className="text-large-semi">Nothing to see here</h2>
-      <p className="text-base-regular">
-        You don&apos;t have any orders yet, let us change that {":)"}
-      </p>
-      <div className="mt-4">
-        <LocalizedClientLink href="/" passHref>
-          <Button data-testid="continue-shopping-button">
-            Continue shopping
-          </Button>
-        </LocalizedClientLink>
-      </div>
-    </div>
-  )
+type OrderOverviewProps = {
+  orders: HttpTypes.StoreOrder[]
+  channel: string
+  /** Where more orders are shown, and how many there are. */
+  more?: { path: string; count: number }
 }
 
-export default OrderOverview
+export default function OrderOverview({
+  orders,
+  channel,
+  more,
+}: OrderOverviewProps) {
+  return (
+    <AccountOrderList
+      orders={orders.map((order) => toOrderSummary(order, channel))}
+      currency="NPR"
+      locale={getChannelLocale(channel)}
+      linkComponent={OrderLink}
+      moreHref={more && localizedPath(channel, more.path)}
+      moreCount={more?.count}
+      labels={{ more: "Show more orders" }}
+      emptyState={
+        <div data-testid="no-orders-container">
+          <p className="font-medium">You have no orders yet.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            When you order, you can follow it here.
+          </p>
+          <LocalizedClientLink
+            href="/products"
+            className="mt-4 inline-flex min-h-12 items-center bg-primary px-6 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+          >
+            Browse jerseys
+          </LocalizedClientLink>
+        </div>
+      }
+    />
+  )
+}

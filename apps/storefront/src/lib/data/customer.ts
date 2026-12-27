@@ -1,8 +1,11 @@
 "use server"
 
+import { resolveChannel } from "@lib/channels"
+import { splitName, toStoreAddress } from "@lib/util/checkout"
 import { localizedPath } from "@lib/util/localized-path"
 import { sdk } from "@lib/config"
 import { HttpTypes } from "@medusajs/types"
+import type { NepalAddress } from "@xsite/ui-checkout1"
 import { FetchError } from "@medusajs/js-sdk"
 import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
@@ -63,9 +66,6 @@ export const retrieveCustomer =
     return await sdk.client
       .fetch<{ customer: HttpTypes.StoreCustomer }>(`/store/customers/me`, {
         method: "GET",
-        query: {
-          fields: "*orders",
-        },
         headers,
         next,
         cache: "force-cache",
@@ -84,7 +84,7 @@ export const updateCustomer = async (
   try {
     await sdk.store.customer.update(body, {}, headers)
   } catch (error) {
-    return { success: false, error: toMessage(error) }
+    return toSaveError(error)
   }
 
   revalidateTag(await getCacheTag("customers"))
@@ -285,42 +285,75 @@ export async function transferCart() {
   revalidateTag(cartCacheTag)
 }
 
-export const addCustomerAddress = async (
-  currentState: Record<string, unknown>,
-  formData: FormData
-): Promise<{ success: boolean; error: string | null }> => {
-  const isDefaultBilling = (currentState.isDefaultBilling as boolean) || false
-  const isDefaultShipping = (currentState.isDefaultShipping as boolean) || false
+export type SaveState = { success: boolean; error: string | null }
 
-  const address = {
-    first_name: formData.get("first_name") as string,
-    last_name: formData.get("last_name") as string,
-    company: formData.get("company") as string,
-    address_1: formData.get("address_1") as string,
-    address_2: formData.get("address_2") as string,
-    city: formData.get("city") as string,
-    postal_code: formData.get("postal_code") as string,
-    province: formData.get("province") as string,
-    country_code: formData.get("country_code") as string,
-    phone: formData.get("phone") as string,
-    is_default_billing: isDefaultBilling,
-    is_default_shipping: isDefaultShipping,
+/** For changes that need a signed-in customer. */
+const toSaveError = (error: unknown): SaveState => ({
+  success: false,
+  error:
+    (error as FetchError).status === 401
+      ? "You are signed out. Please sign in again to save this."
+      : toMessage(error),
+})
+
+/** Name and phone from the profile form. */
+export const saveProfile = async ({
+  name,
+  phone,
+}: {
+  name: string
+  phone: string
+}): Promise<SaveState> => updateCustomer({ ...splitName(name), phone })
+
+/**
+ * Adds an address, or changes the one with the given id. What the form doesn't
+ * have, such as an imported postal code, stays as it is.
+ */
+export const saveAddress = async (
+  values: NepalAddress,
+  { channel, id }: { channel: string; id?: string }
+): Promise<SaveState> => {
+  // The form shows both lines as one.
+  const address = { ...toStoreAddress(values), address_2: "" }
+  const headers = { ...(await getAuthHeaders()) }
+
+  try {
+    if (id) {
+      // Without a country: the address keeps the one it has.
+      const { country_code: _, ...changes } = address
+      await sdk.store.customer.updateAddress(id, changes, {}, headers)
+    } else {
+      await sdk.store.customer.createAddress(
+        { ...address, country_code: resolveChannel(channel).country },
+        {},
+        headers
+      )
+    }
+  } catch (error) {
+    return toSaveError(error)
   }
 
-  const headers = {
-    ...(await getAuthHeaders()),
+  revalidateTag(await getCacheTag("customers"))
+  return { success: true, error: null }
+}
+
+/** The address that checkout starts with. */
+export const setDefaultAddress = async (id: string): Promise<SaveState> => {
+  const headers = { ...(await getAuthHeaders()) }
+
+  try {
+    await sdk.store.customer.updateAddress(
+      id,
+      { is_default_shipping: true },
+      {},
+      headers
+    )
+  } catch (error) {
+    return toSaveError(error)
   }
 
-  return sdk.store.customer
-    .createAddress(address, {}, headers)
-    .then(async () => {
-      const customerCacheTag = await getCacheTag("customers")
-      revalidateTag(customerCacheTag)
-      return { success: true, error: null }
-    })
-    .catch((err) => {
-      return { success: false, error: toMessage(err) }
-    })
+  revalidateTag(await getCacheTag("customers"))
+  return { success: true, error: null }
 }
 
 export const deleteCustomerAddress = async (
@@ -338,51 +371,6 @@ export const deleteCustomerAddress = async (
       return { success: true, error: null }
     })
     .catch((err) => {
-      return { success: false, error: toMessage(err) }
-    })
-}
-
-export const updateCustomerAddress = async (
-  currentState: Record<string, unknown>,
-  formData: FormData
-): Promise<{ success: boolean; error: string | null }> => {
-  const addressId =
-    (currentState.addressId as string) || (formData.get("addressId") as string)
-
-  if (!addressId) {
-    return { success: false, error: "Address ID is required" }
-  }
-
-  const address = {
-    first_name: formData.get("first_name") as string,
-    last_name: formData.get("last_name") as string,
-    company: formData.get("company") as string,
-    address_1: formData.get("address_1") as string,
-    address_2: formData.get("address_2") as string,
-    city: formData.get("city") as string,
-    postal_code: formData.get("postal_code") as string,
-    province: formData.get("province") as string,
-    country_code: formData.get("country_code") as string,
-  } as HttpTypes.StoreUpdateCustomerAddress
-
-  const phone = formData.get("phone") as string
-
-  if (phone) {
-    address.phone = phone
-  }
-
-  const headers = {
-    ...(await getAuthHeaders()),
-  }
-
-  return sdk.store.customer
-    .updateAddress(addressId, address, {}, headers)
-    .then(async () => {
-      const customerCacheTag = await getCacheTag("customers")
-      revalidateTag(customerCacheTag)
-      return { success: true, error: null }
-    })
-    .catch((err) => {
-      return { success: false, error: toMessage(err) }
+      return toSaveError(err)
     })
 }

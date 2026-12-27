@@ -1,57 +1,42 @@
-"use client"
-
-import { XMark } from "@medusajs/icons"
 import { CustomerTeamOrder } from "@lib/util/team"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import Help from "@modules/order/components/help"
-import Items from "@modules/order/components/items"
-import OrderDetails from "@modules/order/components/order-details"
+import OrderDetail from "@modules/order/components/order-detail"
 import TeamDetails from "@modules/order/components/team-details"
-import OrderSummary from "@modules/order/components/order-summary"
-import ShippingDetails from "@modules/order/components/shipping-details"
-import React from "react"
+import { ChevronLeft } from "lucide-react"
 
-type OrderDetailsTemplateProps = {
+/** One order in the customer's account. */
+export default function OrderDetailsTemplate({
+  order,
+  channel,
+  teams,
+}: {
   order: HttpTypes.StoreOrder
+  channel: string
   /** Undefined when they couldn't be loaded. */
   teams?: CustomerTeamOrder[]
-}
-
-const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
-  order,
-  teams,
-}) => {
+}) {
   return (
-    <div className="flex flex-col justify-center gap-y-4">
-      <div className="flex gap-2 justify-between items-center">
-        <h1 className="text-2xl-semi">Order details</h1>
-        <LocalizedClientLink
-          href="/account/orders"
-          className="flex gap-2 items-center text-ui-fg-subtle hover:text-ui-fg-base"
-          data-testid="back-to-overview-button"
-        >
-          <XMark /> Back to overview
-        </LocalizedClientLink>
-      </div>
-      <div
-        className="flex flex-col gap-4 h-full bg-white w-full"
-        data-testid="order-details-container"
+    <div data-testid="order-details-container">
+      <LocalizedClientLink
+        href="/account/orders"
+        className="-ml-1 inline-flex items-center gap-1 py-2 text-sm hover:underline"
+        data-testid="back-to-overview-button"
       >
-        <OrderDetails order={order} showStatus />
-        <Items
+        <ChevronLeft className="size-4" aria-hidden />
+        All orders
+      </LocalizedClientLink>
+      <div className="mt-4" data-testid="order-detail">
+        <OrderDetail
           order={order}
+          channel={channel}
           teamNote={
             teams?.length ? "The team's details are listed below." : undefined
           }
-        />
-        <TeamDetails order={order} teams={teams} />
-        <ShippingDetails order={order} />
-        <OrderSummary order={order} />
-        <Help />
+        >
+          <TeamDetails order={order} teams={teams} />
+        </OrderDetail>
       </div>
     </div>
   )
 }
-
-export default OrderDetailsTemplate

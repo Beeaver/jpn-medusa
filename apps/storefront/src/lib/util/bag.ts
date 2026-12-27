@@ -61,7 +61,16 @@ export function toStoreLines(
 }
 
 /** Total rows as Medusa calculated them. Tax is part of the prices. */
-export function toStoreTotals(cart: HttpTypes.StoreCart): StoreTotal[] {
+export function toStoreTotals(
+  cart: Pick<
+    HttpTypes.StoreCart | HttpTypes.StoreOrder,
+    | "original_item_total"
+    | "discount_total"
+    | "shipping_methods"
+    | "original_shipping_total"
+    | "total"
+  >
+): StoreTotal[] {
   return [
     { label: "Subtotal", amount: cart.original_item_total },
     ...(cart.discount_total

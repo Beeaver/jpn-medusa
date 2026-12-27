@@ -1,7 +1,8 @@
 "use client"
 
+import { useNudge } from "@lib/hooks/use-nudge"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useEffect, useReducer, useState } from "react"
+import { useState } from "react"
 
 /**
  * The filters in the address. Changes show at once in the controls, while the
@@ -21,16 +22,7 @@ export function useListingParams() {
   }
 
   const isPending = query !== current
-  const [, nudge] = useReducer((n: number) => n + 1, 0)
-
-  // Now and then the router has loaded the products but never shows them, until
-  // the next update of the page. While waiting, this gives it one.
-  useEffect(() => {
-    if (!isPending) return
-
-    const timer = setInterval(nudge, 400)
-    return () => clearInterval(timer)
-  }, [isPending])
+  useNudge(isPending)
 
   const update = (change: (params: URLSearchParams) => void) => {
     const params = new URLSearchParams(query)

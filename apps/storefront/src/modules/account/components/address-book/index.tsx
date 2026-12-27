@@ -1,28 +1,76 @@
-import React from "react"
+"use client"
 
-import AddAddress from "../address-card/add-address"
-import EditAddress from "../address-card/edit-address-modal"
+import {
+  deleteCustomerAddress,
+  saveAddress,
+  setDefaultAddress,
+} from "@lib/data/customer"
+import { fullName, sortAddresses, streetOf } from "@lib/util/customer"
+import { getDistricts } from "@lib/util/districts"
+import { useAccountAction } from "@lib/hooks/use-account-action"
 import { HttpTypes } from "@medusajs/types"
+import { AccountAddressBook } from "@xsite/ui-account1"
 
-type AddressBookProps = {
+/** The same fields as checkout. */
+export default function AddressBook({
+  customer,
+  channel,
+}: {
   customer: HttpTypes.StoreCustomer
-  region: HttpTypes.StoreRegion
-}
+  channel: string
+}) {
+  const addresses = sortAddresses(customer.addresses ?? [])
+  const districts = getDistricts(channel)
+  const [first] = addresses
+  const run = useAccountAction()
 
-const AddressBook: React.FC<AddressBookProps> = ({ customer, region }) => {
-  const { addresses } = customer
   return (
-    <div className="w-full">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 mt-4">
-        <AddAddress region={region} addresses={addresses} />
-        {addresses.map((address) => {
-          return (
-            <EditAddress region={region} address={address} key={address.id} />
-          )
-        })}
-      </div>
-    </div>
+    <>
+      {addresses.length > 1 && (
+        <p className="mb-4 break-words text-sm" data-testid="checkout-address">
+          Checkout starts with:{" "}
+          <strong>
+            {[fullName(first), streetOf(first), first.city]
+              .filter(Boolean)
+              .join(", ")}
+          </strong>
+        </p>
+      )}
+      <AccountAddressBook
+        addresses={addresses.map((address) => ({
+          id: address.id,
+          name: fullName(address),
+          phone: address.phone ?? "",
+          address: streetOf(address),
+          city: address.city ?? "",
+          district: address.province ?? "",
+        }))}
+        addressFields={["name", "phone", "address", "city", "district"]}
+        requiredFields={[
+          "name",
+          "phone",
+          "address",
+          "city",
+          ...(districts ? (["district"] as const) : []),
+        ]}
+        districtOptions={districts}
+        onAdd={(values) => run(() => saveAddress(values, { channel }))}
+        onEdit={(id, values) => run(() => saveAddress(values, { channel, id }))}
+        onRemove={(id) => run(() => deleteCustomerAddress(id))}
+        // Checkout uses the only address there is anyway.
+        onUseAtCheckout={
+          addresses.length > 1
+            ? (id) => run(() => setDefaultAddress(id))
+            : undefined
+        }
+        labels={{
+          add: "Add an address",
+          save: "Save address",
+          empty:
+            "You have no saved address yet. Add one, and checkout is filled in for you.",
+          used: "Checkout now starts with this address.",
+        }}
+      />
+    </>
   )
 }
-
-export default AddressBook

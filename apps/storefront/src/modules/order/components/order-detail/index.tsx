@@ -1,0 +1,68 @@
+import { toStoreTotals } from "@lib/util/bag"
+import {
+  formatOrderDate,
+  getOrderEvents,
+  getOrderPayment,
+  getOrderStatus,
+  isPickupOrder,
+  toOrderLines,
+} from "@lib/util/order"
+import { getChannelLocale } from "@lib/util/xsite"
+import { HttpTypes } from "@medusajs/types"
+import Help from "@modules/order/components/help"
+import OrderDelivery from "@modules/order/components/order-delivery"
+import OrderPayment from "@modules/order/components/order-payment"
+import { AccountOrderDetail } from "@xsite/ui-account1"
+import Link from "next/link"
+import { ReactNode } from "react"
+
+/** An order with its progress, items, totals, payment and delivery. */
+export default function OrderDetail({
+  order,
+  channel,
+  teamNote,
+  children,
+}: {
+  order: HttpTypes.StoreOrder
+  channel: string
+  /** Shown on a team's jerseys that have no sizes yet. */
+  teamNote?: string
+  /** More about the order, below its items. */
+  children?: ReactNode
+}) {
+  const payment = getOrderPayment(order)
+  const hasDelivery =
+    !!order.shipping_methods?.length || !!order.shipping_address
+
+  return (
+    <>
+      <AccountOrderDetail
+        number={`#${order.display_id}`}
+        status={getOrderStatus(order)}
+        events={getOrderEvents(order).map(({ label, at }) => ({
+          label,
+          date: at ? formatOrderDate(at) : "",
+        }))}
+        lines={toOrderLines(order, channel, teamNote)}
+        totals={toStoreTotals(order)}
+        payment={
+          payment.method || payment.status ? (
+            <OrderPayment {...payment} />
+          ) : undefined
+        }
+        delivery={hasDelivery ? <OrderDelivery order={order} /> : undefined}
+        currency="NPR"
+        locale={getChannelLocale(channel)}
+        linkComponent={Link}
+        labels={{
+          delivery: isPickupOrder(order) ? "Pickup" : "Delivery",
+        }}
+      >
+        {children}
+      </AccountOrderDetail>
+      <div className="mt-8 border-t border-border pt-6">
+        <Help channel={channel} orderNumber={order.display_id!} />
+      </div>
+    </>
+  )
+}

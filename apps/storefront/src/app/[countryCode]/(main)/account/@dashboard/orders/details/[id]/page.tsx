@@ -6,7 +6,7 @@ import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 type Props = {
-  params: Promise<{ id: string }>
+  params: Promise<{ countryCode: string; id: string }>
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -35,5 +35,11 @@ export default async function OrderDetailPage(props: Props) {
     ? await listOrderTeams(order.id)
     : []
 
-  return <OrderDetailsTemplate order={order} teams={teams} />
+  return (
+    <OrderDetailsTemplate
+      order={order}
+      channel={params.countryCode}
+      teams={teams}
+    />
+  )
 }
