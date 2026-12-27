@@ -3,7 +3,7 @@ import { retrieveCustomer } from "@lib/data/customer"
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import { listCartPaymentMethods } from "@lib/data/payment"
 import {
-  getCheckoutStart,
+  getCheckoutChoices,
   isPickup,
   PAYMENT_ERRORS,
   toNepalAddress,
@@ -71,7 +71,7 @@ export default async function CheckoutPage(props: {
       <Checkout
         key={cart.id}
         cart={cart}
-        start={getCheckoutStart(cart, !!paymentErrorMessage, lastOrder)}
+        choices={getCheckoutChoices(cart, lastOrder)}
         address={toNepalAddress(cart, customer)}
         shippingOptions={toShippingOptions(shippingOptions ?? [])}
         pickupIds={(shippingOptions ?? []).filter(isPickup).map(({ id }) => id)}

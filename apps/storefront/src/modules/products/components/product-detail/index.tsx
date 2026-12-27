@@ -1,5 +1,6 @@
 "use client"
 
+import { checkBag } from "@lib/data/bag"
 import { addToCart } from "@lib/data/cart"
 import { useLocalizedPath } from "@lib/hooks/use-localized-path"
 import { getSiteContent } from "@lib/site-content"
@@ -80,6 +81,22 @@ export default function ProductDetail({
     openBagDrawer()
   }
 
+  // Straight to checkout, together with anything already in the bag. The bag
+  // page explains what is wrong when it can't be checked out.
+  const handleBuyNow = async ({ quantity }: Pdp1Selection) => {
+    await addToCart({
+      variantId: selected.id,
+      quantity,
+      countryCode: channel,
+    })
+    // The item is in the bag now, so a failure must not lead to adding it again.
+    const isReady = await checkBag().then(
+      ({ error }) => !error,
+      () => false
+    )
+    router.push(toPath(isReady ? "/checkout" : "/cart"))
+  }
+
   const rows = [
     { label: "Material", value: product.material },
     { label: "Type", value: product.type?.value },
@@ -118,6 +135,7 @@ export default function ProductDetail({
         }
         onSizeChange={handleSizeChange}
         onAddToBag={handleAddToBag}
+        onBuyNow={handleBuyNow}
         labels={{
           size:
             product.options?.length === 1
@@ -127,6 +145,8 @@ export default function ProductDetail({
           soldOut: "Sold out",
           stock: isLowStock ? "Only {count} left in {size}" : undefined,
           pending: "Adding to your bag…",
+          buyNow: "Buy now",
+          buyNowPending: "Opening checkout…",
           actionError:
             "We couldn't add that. There may not be enough in stock, so try a smaller quantity.",
         }}

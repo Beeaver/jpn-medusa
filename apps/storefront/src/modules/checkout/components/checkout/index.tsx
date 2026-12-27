@@ -11,7 +11,7 @@ import {
 import { useLatestCart } from "@lib/hooks/use-latest-cart"
 import { useLocalizedPath } from "@lib/hooks/use-localized-path"
 import { toStoreLines, toStoreTotals } from "@lib/util/bag"
-import type { getCheckoutStart } from "@lib/util/checkout"
+import type { getCheckoutChoices } from "@lib/util/checkout"
 import { getDistricts } from "@lib/util/districts"
 import { getChannelLocale } from "@lib/util/xsite"
 import { HttpTypes } from "@medusajs/types"
@@ -30,8 +30,8 @@ import { useEffect, useState } from "react"
 type CheckoutProps = {
   cart: HttpTypes.StoreCart
   address: Partial<NepalAddress>
-  /** The step and choices to open with. */
-  start: ReturnType<typeof getCheckoutStart>
+  /** The delivery and payment to open with. */
+  choices: ReturnType<typeof getCheckoutChoices>
   shippingOptions: ShippingOption[]
   /** Options the customer collects, which need no street address. */
   pickupIds: string[]
@@ -60,11 +60,11 @@ function postForm({ url, fields }: { url: string; fields: object }) {
   form.submit()
 }
 
-/** Checkout: maps a Medusa cart onto xsite checkout1 and runs its steps. */
+/** Checkout: maps a Medusa cart onto xsite checkout1 and places the order. */
 export default function Checkout({
   cart: pageCart,
   address,
-  start,
+  choices,
   shippingOptions,
   pickupIds,
   paymentMethods,
@@ -75,7 +75,7 @@ export default function Checkout({
   const [cart, setCart] = useLatestCart(pageCart)
   const [error, setError] = useState(paymentError)
   const [isConfirmed, setIsConfirmed] = useState(false)
-  const [shippingId, setShippingId] = useState(start.initialShippingId)
+  const [shippingId, setShippingId] = useState(choices.initialShippingId)
   const isPickup = pickupIds.includes(shippingId ?? "")
 
   // The browser's Back button can restore this page as it was when it left for
@@ -149,8 +149,8 @@ export default function Checkout({
       linkComponent={Link}
       address={address}
       requireEmail
-      {...start}
-      stepOrder={["delivery", "address"]}
+      layout="single"
+      {...choices}
       requiredFields={isPickup ? PICKUP_FIELDS : undefined}
       addressFields={isPickup ? PICKUP_FIELDS : undefined}
       districtOptions={getDistricts(countryCode)}
