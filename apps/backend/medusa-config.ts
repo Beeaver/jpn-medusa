@@ -119,6 +119,7 @@ module.exports = defineConfig({
     fileModule,
     { resolve: "./src/modules/staff-access" },
     { resolve: "./src/modules/team-orders" },
+    { resolve: "./src/modules/jersey-options" },
     { resolve: "./src/modules/email-sign-in" },
     {
       resolve: "@medusajs/medusa/notification",

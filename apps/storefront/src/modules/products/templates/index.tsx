@@ -1,5 +1,6 @@
 import React, { Suspense } from "react"
 
+import { JerseyOptions } from "@lib/util/jersey-options"
 import { getDisplayPrice } from "@lib/util/xsite"
 import { HttpTypes } from "@medusajs/types"
 import ProductDetail from "@modules/products/components/product-detail"
@@ -14,6 +15,7 @@ type ProductTemplateProps = {
   selectedVariantId?: string
   /** It can be ordered for a team, with names and numbers. */
   isTeamJersey?: boolean
+  jerseyOptions: JerseyOptions
 }
 
 const ProductTemplate: React.FC<ProductTemplateProps> = ({
@@ -22,6 +24,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
   images,
   selectedVariantId,
   isTeamJersey,
+  jerseyOptions,
 }) => {
   // A product without a price here is not sold in this store.
   if (!product?.id || !getDisplayPrice(product)) {
@@ -35,6 +38,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
         images={images}
         initialVariantId={selectedVariantId}
         isTeamJersey={isTeamJersey}
+        jerseyOptions={jerseyOptions}
       />
       <Suspense fallback={<SkeletonRelatedProducts />}>
         <RelatedProducts productId={product.id} countryCode={countryCode} />

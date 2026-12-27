@@ -58,7 +58,7 @@ export const MAX_NAME = 20
 export const LINK_DAYS = 14
 
 /** Letters of any script, so names can be in Nepali. */
-const PRINTABLE = /^[\p{L}\p{M}\p{N} .'’&-]*$/u
+export const PRINTABLE = /^[\p{L}\p{M}\p{N} .'’&-]*$/u
 
 const quantity = z.number().int().min(1).max(MAX_JERSEYS)
 

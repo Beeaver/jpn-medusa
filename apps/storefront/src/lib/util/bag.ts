@@ -1,5 +1,6 @@
 import { HttpTypes } from "@medusajs/types"
 import type { StoreLine, StoreTotal } from "@xsite/ui-cart1"
+import { getPrintText } from "./jersey-options"
 import { getTeamName, getTeamOrderId } from "./team"
 import { MAX_QUANTITY } from "./xsite"
 
@@ -17,15 +18,19 @@ export function toStoreLines(
     )
     .map((item) => {
       const teamOrderId = getTeamOrderId(item)
+      const print = getPrintText(item)
 
       return {
         id: item.id,
         title: item.product_title ?? item.title,
-        subtitle: teamOrderId
-          ? [item.variant_title, `Team order: ${getTeamName(item)}`]
-              .filter(Boolean)
-              .join(" · ")
-          : item.variant_title ?? undefined,
+        subtitle:
+          [
+            item.variant_title,
+            teamOrderId && `Team order: ${getTeamName(item)}`,
+            print && `Printed: ${print}`,
+          ]
+            .filter(Boolean)
+            .join(" · ") || undefined,
         thumbnail: item.thumbnail,
         href: item.product_handle
           ? toPath(
@@ -78,7 +83,7 @@ export function findBagProblem(
 
   for (const item of items) {
     const limit = limits[item.variant_id ?? ""]
-    // The same size can be in the bag twice: once alone, once for a team.
+    // The same size can be in the bag more than once: printed, or for a team.
     const quantity = items.reduce(
       (sum, other) =>
         sum + (other.variant_id === item.variant_id ? other.quantity : 0),
