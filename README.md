@@ -135,6 +135,10 @@ an account. Passwords still work, including those from Saleor.
   it is filled in like their latest order: address, delivery and payment. If that
   delivery option isn't offered for the bag, or the order came from Saleor, they
   choose the delivery themselves.
+- **Phone numbers** are optional to sign up, and needed to complete a profile and to
+  place an order, delivery or pickup. The backend checks this too, before a payment
+  starts and before the order (`src/lib/phone`). Orders created by staff, imported
+  orders and orders already paid on eSewa go through without one.
 - **Buy now** on the product page adds the item and opens checkout, together with
   anything already in the bag. If the bag has a problem, it opens the bag instead.
 - Nothing is ordered or paid before "Place order".

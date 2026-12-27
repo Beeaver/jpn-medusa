@@ -3,6 +3,7 @@
 import { resolveChannel } from "@lib/channels"
 import { splitName, toStoreAddress } from "@lib/util/checkout"
 import { localizedPath } from "@lib/util/localized-path"
+import { INVALID_PHONE, isPhone } from "@lib/util/phone"
 import { sdk } from "@lib/config"
 import { HttpTypes } from "@medusajs/types"
 import type { NepalAddress } from "@xsite/ui-checkout1"
@@ -11,7 +12,6 @@ import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import {
   getAuthHeaders,
-  getCacheOptions,
   getCacheTag,
   getCartId,
   getPendingCustomer,
@@ -59,16 +59,12 @@ export const retrieveCustomer =
       ...authHeaders,
     }
 
-    const next = {
-      ...(await getCacheOptions("customers")),
-    }
-
     return await sdk.client
       .fetch<{ customer: HttpTypes.StoreCustomer }>(`/store/customers/me`, {
         method: "GET",
         headers,
-        next,
-        cache: "force-cache",
+        // The backend adds the name and phone number of a first order.
+        cache: "no-store",
       })
       .then(({ customer }) => customer)
       .catch(() => null)
@@ -101,6 +97,10 @@ export async function signup(
     first_name: formData.get("first_name") as string,
     last_name: formData.get("last_name") as string,
     phone: formData.get("phone") as string,
+  }
+
+  if (customerForm.phone && !isPhone(customerForm.phone)) {
+    return { state: "error", error: INVALID_PHONE }
   }
 
   try {
