@@ -1,5 +1,5 @@
 import { StatusBadge } from "@medusajs/ui"
-import type { TeamOrderDetail } from "../../lib/team-orders/orders"
+import type { DesignState, TeamOrderDetail } from "../../lib/team-orders/orders"
 import type { TeamPlayer, TeamStatus } from "../../lib/team-orders/rules"
 
 export const STATUS_LABELS: Record<TeamStatus, string> = {
@@ -30,6 +30,28 @@ export const TeamStatusBadge = ({
   ) : (
     <StatusBadge color={STATUS_COLORS[status]}>
       {STATUS_LABELS[status]}
+    </StatusBadge>
+  )
+
+const DESIGN_LABELS: Record<DesignState, string> = {
+  approved: "Approved",
+  changes: "Changes asked",
+  message: "New message",
+  waiting: "With customer",
+}
+
+const DESIGN_COLORS = {
+  approved: "green",
+  changes: "red",
+  message: "blue",
+  waiting: "grey",
+} as const
+
+/** Whose turn it is in the conversation about the design. */
+export const DesignBadge = ({ design }: { design: DesignState | null }) =>
+  design && (
+    <StatusBadge color={DESIGN_COLORS[design]}>
+      {DESIGN_LABELS[design]}
     </StatusBadge>
   )
 

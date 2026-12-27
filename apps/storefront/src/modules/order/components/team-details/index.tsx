@@ -1,10 +1,7 @@
-import {
-  countJerseys,
-  CustomerTeamOrder,
-  getTeamOrderId,
-} from "@lib/util/team"
+import { countJerseys, CustomerTeamOrder, getTeamOrderId } from "@lib/util/team"
 import { HttpTypes } from "@medusajs/types"
 import { Heading, Text } from "@modules/common/components/ui"
+import TeamConversation from "@modules/team/components/team-conversation"
 import JerseyHeading from "@modules/team/components/jersey-heading"
 
 const STATUS_TEXT = {
@@ -65,7 +62,9 @@ export default function TeamDetails({
             <JerseyHeading
               jersey={jersey}
               note={
-                jersey.quantity === 1 ? "1 jersey" : `${jersey.quantity} jerseys`
+                jersey.quantity === 1
+                  ? "1 jersey"
+                  : `${jersey.quantity} jerseys`
               }
             />
             {players.length > 0 && (
@@ -112,6 +111,11 @@ export default function TeamDetails({
           </div>
         )
       })}
+      <TeamConversation
+        id={team.id}
+        orderId={order.id}
+        conversation={team.conversation}
+      />
     </section>
   ))
 }

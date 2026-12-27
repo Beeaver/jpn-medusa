@@ -5,6 +5,8 @@ import { sdk } from "@lib/config"
 import {
   BagTeamOrder,
   CustomerTeamOrder,
+  TeamAnswer,
+  TeamConversation,
   TeamLink,
   TeamPlayer,
   TeamSetup,
@@ -140,6 +142,25 @@ export async function listOrderTeams(
       console.error(error)
       return undefined
     })
+}
+
+export async function answerShop(
+  id: string,
+  answer: TeamAnswer
+): Promise<TeamResult & { conversation?: TeamConversation }> {
+  try {
+    return await sdk.client.fetch<{ conversation: TeamConversation }>(
+      `/store/customers/me/team-orders/${encodeURIComponent(id)}/answers`,
+      { method: "POST", body: answer, headers: await getAuthHeaders() }
+    )
+  } catch (error) {
+    if ((error as { status?: number }).status === 401) {
+      return { error: "You were signed out. Please sign in and try again." }
+    }
+    return {
+      error: toError(error, "We couldn't send that. Please try again."),
+    }
+  }
 }
 
 export async function getTeamLink(
