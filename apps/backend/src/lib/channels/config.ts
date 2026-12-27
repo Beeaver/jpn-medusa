@@ -56,6 +56,25 @@ export type ChannelConfig = {
   isDefault?: boolean
 }
 
+/**
+ * The same from every location. A bag that several locations can send shows each
+ * option once at checkout, because the storefront matches them by `code`.
+ */
+const HOME_DELIVERY: ShippingOptionConfig[] = [
+  {
+    name: "Inside Valley",
+    code: "inside-valley",
+    description: "Kathmandu, Lalitpur and Bhaktapur",
+    prices: { npr: 150 },
+  },
+  {
+    name: "Outside Valley",
+    code: "outside-valley",
+    description: "Delivery anywhere else in Nepal",
+    prices: { npr: 250 },
+  },
+]
+
 export const STOCK_LOCATIONS: StockLocationConfig[] = [
   {
     key: "kathmandu",
@@ -67,20 +86,7 @@ export const STOCK_LOCATIONS: StockLocationConfig[] = [
     },
     delivery: {
       countries: ["np"],
-      options: [
-        {
-          name: "Inside Valley",
-          code: "inside-valley",
-          description: "Kathmandu, Lalitpur and Bhaktapur",
-          prices: { npr: 150 },
-        },
-        {
-          name: "Outside Valley",
-          code: "outside-valley",
-          description: "Delivery anywhere else in Nepal",
-          prices: { npr: 250 },
-        },
-      ],
+      options: HOME_DELIVERY,
     },
     pickup: {
       countries: ["np"],
@@ -100,6 +106,7 @@ export const STOCK_LOCATIONS: StockLocationConfig[] = [
       city: "Pokhara",
       country_code: "NP",
     },
+    delivery: { countries: ["np"], options: HOME_DELIVERY },
     pickup: {
       countries: ["np"],
       option: {

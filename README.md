@@ -15,7 +15,9 @@ Both apps started from `templates/template-ecommerce-1` in Beeaver/ui-builder.
 
 - **Store**: one region, Nepal, in NPR. Prices include tax, as on the current site.
 - **Shipping**: Inside Valley NPR 150, Outside Valley NPR 250, and free pickup at
-  Newroad (Kathmandu) or Pokhara. Seeded on the first `medusa db:migrate` by
+  Newroad (Kathmandu) or Pokhara. Both shops deliver at these prices, and each has its
+  own delivery options in the admin, so change a price at both. One shop must have
+  the whole bag in stock; if both do, Newroad sends it. Seeded on the first `medusa db:migrate` by
   `apps/backend/src/migration-scripts/initial-data-seed.ts`.
 - **Payments**: cash on delivery or pay at store (Medusa's manual provider), and
   eSewa ePay v2 (`apps/backend/src/modules/esewa`).
