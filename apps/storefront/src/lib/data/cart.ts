@@ -5,6 +5,7 @@ import { localizedPath } from "@lib/util/localized-path"
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
 import { HttpTypes } from "@medusajs/types"
+import type { JerseyPrint } from "@xsite/ui-pdp1"
 import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import {
@@ -136,10 +137,13 @@ export async function addToCart({
   variantId,
   quantity,
   countryCode,
+  print,
 }: {
   variantId: string
   quantity: number
   countryCode: string
+  /** A name and number, which the backend charges for. */
+  print?: JerseyPrint
 }) {
   if (!variantId) {
     throw new Error("Missing variant ID when adding to cart")
@@ -155,16 +159,16 @@ export async function addToCart({
     ...(await getAuthHeaders()),
   }
 
-  await sdk.store.cart
-    .createLineItem(
-      cart.id,
-      {
-        variant_id: variantId,
-        quantity,
-      },
-      {},
-      headers
-    )
+  const item = { variant_id: variantId, quantity }
+  const added = print
+    ? sdk.client.fetch("/store/personalised-items", {
+        method: "POST",
+        body: { ...item, ...print, cart_id: cart.id },
+        headers: { ...headers, ...channelHeaders(countryCode) },
+      })
+    : sdk.store.cart.createLineItem(cart.id, item, {}, headers)
+
+  await added
     .then(async () => {
       const cartCacheTag = await getCacheTag("carts")
       revalidateTag(cartCacheTag)

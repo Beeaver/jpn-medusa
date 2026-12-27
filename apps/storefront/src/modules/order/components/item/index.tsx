@@ -1,3 +1,4 @@
+import { getPrintText } from "@lib/util/jersey-options"
 import { getTeamName, getTeamOrderId } from "@lib/util/team"
 import { HttpTypes } from "@medusajs/types"
 import { Table, Text } from "@modules/common/components/ui"
@@ -39,6 +40,11 @@ const Item = ({ item, currencyCode }: ItemProps) => {
               We&apos;ll send you a link to fill in names, numbers and sizes.
             </Text>
           )
+        )}
+        {getPrintText(item) && (
+          <Text className="text-ui-fg-subtle">
+            Printed: {getPrintText(item)}
+          </Text>
         )}
         {getTeamName(item) && (
           <Text className="text-ui-fg-subtle">
