@@ -143,6 +143,22 @@ an account. Passwords still work, including those from Saleor.
   anything already in the bag. If the bag has a problem, it opens the bag instead.
 - Nothing is ordered or paid before "Place order".
 
+## Order emails
+
+Each new order sends the customer an email with what they ordered, the total, how
+they pay and a link to the order (`src/lib/order-email`). It needs the SMTP settings
+above. Imported orders, and orders created with notifications off, send nothing. An
+email that fails is logged and never affects the order.
+
+## Search engines and analytics
+
+- `/sitemap.xml` lists every channel's products, categories and collections that can be
+  bought from. `robots.txt` points to it, except with `STOREFRONT_NOINDEX=true`.
+- Product pages use the search title and description staff set in Saleor, and tell
+  search engines the price and stock.
+- Google Analytics runs when `GA_MEASUREMENT_ID` is set, after a rebuild. Pages whose
+  address lets whoever has it in (sign-in links, team links, orders) don't load it.
+
 ## Size guide, and a name and number on one jersey
 
 Both are set in the admin under **Size guide and printing** (`/app/jersey-options`,
@@ -160,6 +176,32 @@ full access only). Nothing shows in the store before that.
 - Like in a team order, the price of a printed jersey stays as it was when it was added,
   also when a sale starts or ends.
 - Staff see the names and numbers on the order's page.
+
+## In-store sales
+
+**In-store sale** in the admin (`/app/in-store-sale`) records what a customer buys at
+the counter: tap the sizes, tap how it was paid, record. It works on a phone too.
+
+- The sale is an ordinary order, paid and delivered from the start, and its items leave
+  the stock of the shop where it was sold at once.
+- **Shop and channel**: a shop is a stock location. Its sales go to the channel that
+  sells from the fewest locations, so Pokhara's go to its own channel and Newroad's to
+  the website's. The page names both. Limited staff get only the shops of their channels.
+- **Price**: the website's price today, which staff can change for the sale. A size
+  without a price needs one typed in.
+- **Payment**: cash, PhonePay, both together, eSewa or bank. It is only recorded
+  ("Cash (SHOP)" on the order): nothing is charged. The website can't use these methods.
+- **Stock count too low**: the page asks first. If staff go on, it takes what is free
+  and stops there, so items set aside for website orders stay set aside.
+- **Sent twice** (a double tap, a slow network), a sale is recorded once.
+- **Sales of the day** shows the total per payment method, by the day in Nepal. Undo puts
+  back exactly what the sale took, cancels the order and records a refund. The money has
+  to be given back by hand. For a return of some items, use the order's page.
+- **Scanner**: one that types and presses Enter adds the size with that SKU or barcode.
+- Stock imported from Saleor again replaces the counts here, so record real sales only
+  after the final import.
+- The code is in `apps/backend/src/lib/in-store-sales`, `src/workflows/in-store-sale.ts`
+  and `src/modules/shop-payments`.
 
 ## Team jersey orders
 
@@ -275,6 +317,8 @@ it found, save the settings, then run the steps one by one or all together.
   Unchanged items are skipped and changed ones are updated in place. If that
   record is missing, items are matched by Saleor id, then by handle, SKU or
   email. A changed item overwrites edits made to it in Medusa.
+- **Never run Stock once Medusa sells.** It sets stock to what Saleor has, without
+  the new sales.
 - A deploy during a run stops it. Run the step again to finish.
 
 | Saleor | Medusa |
@@ -282,6 +326,8 @@ it found, save the settings, then run the steps one by one or all together.
 | Product in several collections | In the smallest one, plus a `collection:<handle>` tag for each |
 | SKU `arg full 1` | `ARG-FULL-1`; the old one is in the variant's `saleor_sku` metadata |
 | Stock on hand less allocated | Stock at the location chosen for the warehouse |
+| Open order | Its items also reserved there, with the stock for them on top, so staff can fulfill it and the shop can still sell the same number |
+| Price of 0 | No price, so the size can't be bought |
 | Channels with different prices in one region | The default channel's price, with a warning |
 | Product deleted since the last run | Draft |
 | Order number and date | Kept. New Medusa orders start 1000 higher |
@@ -293,7 +339,7 @@ it found, save the settings, then run the steps one by one or all together.
 | Returned items | A fulfillment marked "returned" in "Saleor history"; there is no Medusa return |
 
 Payments and fulfillments are written straight to the database, so no payment
-provider is contacted, no email is sent and stock stays as it is. An order that
+provider is contacted, no email is sent and what the shop can sell stays the same. An order that
 got its own payment or fulfillment in Medusa keeps those, with a warning.
 Refunding an imported payment in Medusa only records it: send the money back
 yourself.
@@ -384,13 +430,9 @@ NEXT_PUBLIC_BASE_URL=http://localhost:8000
 The store is then at http://localhost:8000/main.
 
 Run the backend's unit tests with `cd apps/backend && pnpm test:unit`. The
-integration tests cover eSewa payments (with a stand-in for eSewa), email sign-in, staff access, stock by channel and the Saleor import, which runs against a
+integration tests cover eSewa payments (with a stand-in for eSewa), email sign-in, order emails, staff access, stock by channel and the Saleor import, which runs against a
 sample Saleor database. They need Postgres and create their own databases:
 
 ```bash
 DB_HOST=localhost DB_USERNAME=postgres DB_PASSWORD=<password> pnpm test:integration:http
 ```
-
-## Not done yet
-
-- The import from Saleor has not run on real data yet.

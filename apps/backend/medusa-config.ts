@@ -180,6 +180,8 @@ module.exports = defineConfig({
           },
           // Stays: names how orders imported from Saleor were paid.
           { resolve: "./src/modules/saleor-payments", id: "saleor" },
+          // How in-store sales were paid: recorded by staff, contacts nobody.
+          { resolve: "./src/modules/shop-payments", id: "shop" },
         ],
       },
     },

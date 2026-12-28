@@ -115,6 +115,7 @@ services:
         NEXT_PUBLIC_NOINDEX: ${STOREFRONT_NOINDEX:-true}
         # JSON list of storefront channels; empty means the single "main" channel.
         NEXT_PUBLIC_CHANNELS: ${STOREFRONT_CHANNELS:-}
+        NEXT_PUBLIC_GA_ID: ${GA_MEASUREMENT_ID:-}
         MEDUSA_BACKEND_URL: ${BACKEND_URL}
     restart: unless-stopped
     depends_on:

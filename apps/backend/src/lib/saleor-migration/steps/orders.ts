@@ -4,6 +4,7 @@ import { SaleorAddress, SaleorOrder } from "../source"
 import { chunk, fingerprint, orderStatus } from "../transform"
 import { addressFields } from "./customers"
 import { orderHistoryWriter, removeOrderHistory } from "./order-history"
+import { reserveOpenOrders } from "./reservations"
 
 const BATCH = 100
 const CENT = 0.005
@@ -39,8 +40,9 @@ export function orderAmounts(order: SaleorOrder) {
 }
 
 /**
- * Order history. Written straight to the order module: no emails, no stock
- * changes. Payments and fulfillments follow, see ./order-history.
+ * Order history. Written straight to the order module: no emails, and what the
+ * shop can sell stays the same. Payments and fulfillments follow, see
+ * ./order-history, then the stock for open orders, see ./reservations.
  */
 export async function importOrders(ctx: StepContext): Promise<void> {
   const { container, report, settings, source, store } = ctx
@@ -254,6 +256,8 @@ export async function importOrders(ctx: StepContext): Promise<void> {
       }
     }
   }
+
+  await reserveOpenOrders(ctx)
 
   // New Medusa orders continue well after Saleor's numbers, so none repeat.
   await pg.raw(

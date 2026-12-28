@@ -4,6 +4,7 @@ import { listProducts } from "@lib/data/products"
 import { getJerseyOptions } from "@lib/data/jersey-options"
 import { getTeamSetup } from "@lib/data/team"
 import { getRegion } from "@lib/data/regions"
+import { getProductSchema, getSearchTexts } from "@lib/util/seo"
 import ProductTemplate from "@modules/products/templates"
 import { HttpTypes } from "@medusajs/types"
 
@@ -47,12 +48,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     notFound()
   }
 
+  const { title, description } = getSearchTexts(product)
+
   return {
-    title: `${product.title} | Jersey Pasal Nepal`,
-    description: `${product.title}`,
+    title,
+    description,
+    alternates: {
+      canonical: `/${params.countryCode}/products/${product.handle}`,
+    },
     openGraph: {
-      title: `${product.title} | Jersey Pasal Nepal`,
-      description: `${product.title}`,
+      title,
+      description,
       images: product.thumbnail ? [product.thumbnail] : [],
     },
   }
@@ -84,14 +90,27 @@ export default async function ProductPage(props: Props) {
     getJerseyOptions(params.countryCode, pricedProduct.id),
   ])
 
+  const schema = getProductSchema(pricedProduct, params.countryCode)
+
   return (
-    <ProductTemplate
-      product={pricedProduct}
-      countryCode={params.countryCode}
-      images={images ?? []}
-      selectedVariantId={selectedVariantId}
-      isTeamJersey={!!teamProducts[pricedProduct.id]}
-      jerseyOptions={jerseyOptions}
-    />
+    <>
+      {schema && (
+        <script
+          type="application/ld+json"
+          // Escaped, so that no product text can end the script.
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
+      <ProductTemplate
+        product={pricedProduct}
+        countryCode={params.countryCode}
+        images={images ?? []}
+        selectedVariantId={selectedVariantId}
+        isTeamJersey={!!teamProducts[pricedProduct.id]}
+        jerseyOptions={jerseyOptions}
+      />
+    </>
   )
 }

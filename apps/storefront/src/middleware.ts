@@ -19,6 +19,14 @@ export function middleware(request: NextRequest) {
   const firstSegment = pathname.split("/")[1]
 
   if (getChannel(firstSegment)) {
+    // Saleor had product addresses with capitals. The import made them small.
+    if (/^\/[^/]+\/products\/[^/]*[A-Z]/.test(pathname)) {
+      const lowerCase = request.nextUrl.clone()
+      lowerCase.pathname = pathname.toLowerCase()
+
+      return NextResponse.redirect(lowerCase, 308)
+    }
+
     const response = NextResponse.next()
 
     if (!request.cookies.get("_medusa_cache_id")) {

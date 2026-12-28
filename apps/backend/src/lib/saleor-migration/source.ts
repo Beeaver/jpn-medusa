@@ -390,6 +390,22 @@ export class SaleorSource {
     }))
   }
 
+  /** The warehouse Saleor set stock aside in, per open order line. */
+  async allocations(): Promise<Map<string, string>> {
+    if (!this.db.has("warehouse_allocation", "order_line_id")) {
+      return new Map()
+    }
+    // Medusa needs one location per line, so the one with most of it wins.
+    const rows = await this.db.query(
+      `SELECT DISTINCT ON (a.order_line_id)
+              a.order_line_id::text AS line_id, s.warehouse_id::text AS warehouse_id
+       FROM warehouse_allocation a JOIN warehouse_stock s ON s.id = a.stock_id
+       WHERE a.quantity_allocated > 0
+       ORDER BY a.order_line_id, a.quantity_allocated DESC, a.id`
+    )
+    return new Map(rows.map((r) => [r.line_id, r.warehouse_id]))
+  }
+
   async customerCount(): Promise<number> {
     const [row] = await this.db.query(
       `SELECT count(*)::int AS n FROM account_user WHERE is_staff = false`
