@@ -28,6 +28,15 @@ describe("findRule", () => {
     })
   })
 
+  it("lets limited staff record sales, and undo those of their channels", () => {
+    expect(findRule("POST", "/in-store-sales")).toBeDefined()
+    expect(findRule("GET", "/in-store-sales/products")).toBeDefined()
+    expect(findRule("POST", "/in-store-sales/order_1/undo")).toMatchObject({
+      id: "order_1",
+      rule: { record: "order" },
+    })
+  })
+
   it.each([
     ["GET", "/team-setup"],
     ["POST", "/team-setup/products"],
