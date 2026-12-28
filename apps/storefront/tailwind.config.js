@@ -47,9 +47,6 @@ module.exports = {
         xlarge: "105rem",
         "2xlarge": "120rem",
       },
-      fontSize: {
-        "3xl": "2rem",
-      },
       keyframes: {
         ring: {
           "0%": { transform: "rotate(0deg)" },
