@@ -200,31 +200,65 @@ quantity and fills in the players later. Goalkeeper jerseys can be added to both
 
 ## eSewa
 
-1. At checkout the backend signs the ePay v2 form (HMAC-SHA256).
+1. At checkout the backend signs the ePay v2 form (HMAC-SHA256). Every try gets
+   its own transaction, recorded with its cart in `src/modules/esewa-payments`.
 2. The browser posts that form to eSewa.
-3. eSewa sends the customer back to `/api/esewa/success/<cartId>/<channel>` on the storefront.
-4. Completing the cart calls eSewa's status API, and the order is created only
-   when eSewa reports `COMPLETE`.
+3. eSewa sends the customer back to `/api/esewa/success/<cartId>/<channel>` or
+   `/api/esewa/failure/...` on the storefront. What eSewa puts in the address is
+   not trusted.
+4. The storefront calls `POST /store/carts/:id/esewa`. The backend asks eSewa's
+   status API and places the order only when eSewa reports `COMPLETE`.
 
-eSewa sends no webhook, so a customer who pays and closes the tab never comes
-back to step 3. The worker runs `reconcile-esewa-payments` every 10 minutes.
-It finds open carts with a pending eSewa session that haven't changed for 5
-minutes, from the last 48 hours. It asks eSewa about them and completes the
-carts eSewa reports as paid.
+**One payment pays for one cart.** The backend decides which cart a payment
+belongs to and ignores what a client sends, so a payment can't be used twice.
 
-If the cart total changes after the form is posted, the session gets a new
-transaction. It also keeps the earlier ones, so a payment already under way is
-still found. If an earlier, lower total was paid, no order is placed and the
-logs say to refund it. If an earlier, higher total was paid, the order is
-placed and the logs note the overpayment.
+**A payment is never lost.** eSewa sends no webhook. The worker runs
+`reconcile-esewa-payments` every 5 minutes and asks eSewa about every payment that
+can still change, also when the customer closed the tab, changed the bag or chose
+another method. It places the orders that were paid. Checkout asks too, before it
+starts another payment, so a customer isn't charged twice.
 
-eSewa has no refund API. Refunds made in the admin are only recorded, so finish
-each one in the eSewa merchant portal.
+**Staff see what doesn't match** under **eSewa payments** in the admin
+(`/app/esewa-payments`, full access only), and get a notification:
+
+| Case | What happens |
+| --- | --- |
+| Paid, but the order can't be placed (sold out) | Tried again every 5 minutes; staff can send the money back |
+| Paid less than the bag costs now | No order |
+| Paid more than the order costs | Order placed, the rest is to be sent back |
+| Order was paid another way as well | Staff send one back |
+| Refund made in Medusa | To be sent back in eSewa's merchant portal |
+
+eSewa has no refund API, so a refund in Medusa is only a record. The list keeps it
+until eSewa reports the refund or someone marks it as done. An order's page shows
+its eSewa code and open refunds too.
+
+**Other clients**, such as the mobile apps, create the payment session, post
+`session.data.form_fields` to `session.data.form_url` in a web view, and stop at the
+return address. Then they call `POST /store/carts/:id/esewa`. For `ordered`, complete
+the cart to get the order. `none` is not paid, `unknown` means eSewa didn't answer,
+`short` and `failed` are paid without an order.
+
+### Test and live
 
 `ESEWA_ENVIRONMENT=test` uses eSewa's public UAT merchant (`EPAYTEST`). The test
 wallets are `9806800001` to `9806800005`, password `Nepal@123` and token `123456`.
-For live payments, set `ESEWA_ENVIRONMENT=live`, `ESEWA_PRODUCT_CODE` and
-`ESEWA_SECRET_KEY`.
+The **Connection** box on the eSewa payments page shows the mode and whether the
+server reaches eSewa.
+
+To go live:
+
+1. Set `ESEWA_ENVIRONMENT=live`, `ESEWA_PRODUCT_CODE` and `ESEWA_SECRET_KEY` in
+   Dokploy, the key in single quotes, and deploy. The backend doesn't start in live
+   mode without both.
+2. Check that Connection says "Live, with real money" and that eSewa answers.
+3. Place one small real order and check that it shows as paid in the admin and in
+   eSewa's merchant portal, for the same amount.
+4. Refund it in Medusa and in the portal. It leaves the list by itself within an
+   hour or so.
+
+To go back, set `ESEWA_ENVIRONMENT=test`. That stops eSewa for customers, and live
+payments are not checked until it is live again.
 
 ## Saleor migration
 
@@ -350,7 +384,7 @@ NEXT_PUBLIC_BASE_URL=http://localhost:8000
 The store is then at http://localhost:8000/main.
 
 Run the backend's unit tests with `cd apps/backend && pnpm test:unit`. The
-integration tests cover email sign-in, staff access, stock by channel and the Saleor import, which runs against a
+integration tests cover eSewa payments (with a stand-in for eSewa), email sign-in, staff access, stock by channel and the Saleor import, which runs against a
 sample Saleor database. They need Postgres and create their own databases:
 
 ```bash

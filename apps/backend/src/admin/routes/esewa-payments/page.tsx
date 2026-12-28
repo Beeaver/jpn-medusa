@@ -175,7 +175,7 @@ const Payment = ({ payment }: { payment: PaymentRow }) => {
       </Table.Cell>
       <Table.Cell>
         {needsAttention(payment) && (
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2 whitespace-nowrap">
             <Button
               size="small"
               variant="transparent"

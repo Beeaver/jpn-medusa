@@ -64,7 +64,7 @@ async function toRows(
     const address = cart?.shipping_address
     return {
       ...payment,
-      order_number: order?.display_id ?? null,
+      order_number: order ? Number(order.display_id) : null,
       customer:
         [address?.first_name, address?.last_name].filter(Boolean).join(" ") ||
         cart?.email ||
