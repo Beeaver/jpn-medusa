@@ -16,5 +16,6 @@ export default function robots(): MetadataRoute.Robots {
       ),
     },
     host: getBaseURL(),
+    sitemap: `${getBaseURL()}/sitemap.xml`,
   }
 }
