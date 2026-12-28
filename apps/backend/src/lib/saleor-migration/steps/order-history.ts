@@ -246,6 +246,25 @@ async function changedInMedusa(pg: any, orderIds: string[]): Promise<Set<string>
   ])
 }
 
+/** The Medusa location for a Saleor warehouse, or else one the channel sells from. */
+export async function locationPicker(ctx: StepContext) {
+  const pg: any = ctx.container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
+  const [locations, warehouses] = await Promise.all([
+    resolveLocations(ctx),
+    ctx.source.warehouses(),
+  ])
+  const fallback =
+    [...locations.values()][0] ??
+    (await pg("stock_location").whereNull("deleted_at").orderBy("created_at").first("id"))?.id
+  return (channel: string) =>
+    (warehouseId: string | null): string =>
+      locations.get(warehouseId ?? "") ??
+      warehouses
+        .filter((w) => w.channels.includes(channel))
+        .flatMap((w) => locations.get(w.id) ?? [])[0] ??
+      fallback
+}
+
 /**
  * Adds payments and fulfillments to imported orders. The rows are written
  * straight to the database: Medusa's own workflows would contact the payment
@@ -256,22 +275,9 @@ async function changedInMedusa(pg: any, orderIds: string[]): Promise<Set<string>
 export async function orderHistoryWriter(ctx: StepContext) {
   const { container, report, source, store } = ctx
   const pg: any = container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
-  const [entries, locations, channelLocations] = await Promise.all([
-    store.load("order"),
-    resolveLocations(ctx),
-    source.warehouses(),
-  ])
+  const [entries, locationFor] = await Promise.all([store.load("order"), locationPicker(ctx)])
   const provider =
     (await pg("fulfillment_provider").where({ id: FULFILLMENT_PROVIDER }).first("id"))?.id ?? null
-  const fallback =
-    [...locations.values()][0] ??
-    (await pg("stock_location").whereNull("deleted_at").orderBy("created_at").first("id"))?.id
-  const locationFor = (channel: string) => (warehouseId: string | null) =>
-    locations.get(warehouseId ?? "") ??
-    channelLocations
-      .filter((w) => w.channels.includes(channel))
-      .flatMap((w) => locations.get(w.id) ?? [])[0] ??
-    fallback
 
   const write = async (jobs: Job[]) => {
     const ids = jobs.map((j) => j.medusaId)

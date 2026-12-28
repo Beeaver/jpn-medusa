@@ -7,6 +7,7 @@ import { Check, EntryKind } from "../types"
 import { resolveLocations } from "./channels"
 import { isCollectionListed } from "./catalog"
 import { ordersSince } from "./orders"
+import { levelKey, openLines, reservedForOrders } from "./reservations"
 
 const SAMPLE = 20
 
@@ -129,6 +130,17 @@ export async function verify(ctx: StepContext): Promise<void> {
 
   await compareOrderHistory(ctx, compare)
 
+  // Without stock set aside, an open order can't be fulfilled.
+  const pg: any = container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
+  const open = await openLines(pg)
+  const reserved = await reservedForOrders(pg)
+  const total = (quantities: number[]) => quantities.reduce((sum, n) => sum + n, 0)
+  compare(
+    "Items to hand over for open orders",
+    total(open.map((l) => l.quantity)),
+    total([...reserved.values()])
+  )
+
   // Stock per variant, from the warehouses that were mapped.
   const locations = await resolveLocations(ctx)
   const stock = new Map<string, number>()
@@ -157,6 +169,7 @@ export async function verify(ctx: StepContext): Promise<void> {
       "variants.prices.amount",
       "variants.prices.currency_code",
       "variants.prices.price_rules.attribute",
+      "variants.inventory_items.inventory.location_levels.inventory_item_id",
       "variants.inventory_items.inventory.location_levels.location_id",
       "variants.inventory_items.inventory.location_levels.stocked_quantity",
     ],
@@ -173,7 +186,7 @@ export async function verify(ctx: StepContext): Promise<void> {
     const price = (v: (typeof p.variants)[number]) =>
       targets
         .map((t) => v.listings.find((l) => l.channel === t.slug)?.amount)
-        .find((amount) => amount !== null && amount !== undefined) ?? null
+        .find((amount) => !!amount) ?? null
     const byVariant = new Map<string, any>(
       (medusa?.variants ?? []).map((v: any) => [v.metadata?.saleor_id, v])
     )
@@ -200,7 +213,13 @@ export async function verify(ctx: StepContext): Promise<void> {
         )
         const quantity = levels
           .filter((l: any) => locationIds.has(l.location_id))
-          .reduce((sum: number, l: any) => sum + Number(l.stocked_quantity), 0)
+          .reduce(
+            (sum: number, l: any) =>
+              sum +
+              Number(l.stocked_quantity) -
+              (reserved.get(levelKey(l.inventory_item_id, l.location_id)) ?? 0),
+            0
+          )
         return quantity !== (stock.get(v.id) ?? 0)
       }) && "stock",
     ].filter(Boolean)
