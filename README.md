@@ -161,6 +161,32 @@ full access only). Nothing shows in the store before that.
   also when a sale starts or ends.
 - Staff see the names and numbers on the order's page.
 
+## In-store sales
+
+**In-store sale** in the admin (`/app/in-store-sale`) records what a customer buys at
+the counter: tap the sizes, tap how it was paid, record. It works on a phone too.
+
+- The sale is an ordinary order, paid and delivered from the start, and its items leave
+  the stock of the shop where it was sold at once.
+- **Shop and channel**: a shop is a stock location. Its sales go to the channel that
+  sells from the fewest locations, so Pokhara's go to its own channel and Newroad's to
+  the website's. The page names both. Limited staff get only the shops of their channels.
+- **Price**: the website's price today, which staff can change for the sale. A size
+  without a price needs one typed in.
+- **Payment**: cash, PhonePay, both together, eSewa or bank. It is only recorded
+  ("Cash (SHOP)" on the order): nothing is charged. The website can't use these methods.
+- **Stock count too low**: the page asks first. If staff go on, it takes what is free
+  and stops there, so items set aside for website orders stay set aside.
+- **Sent twice** (a double tap, a slow network), a sale is recorded once.
+- **Sales of the day** shows the total per payment method, by the day in Nepal. Undo puts
+  back exactly what the sale took, cancels the order and records a refund. The money has
+  to be given back by hand. For a return of some items, use the order's page.
+- **Scanner**: one that types and presses Enter adds the size with that SKU or barcode.
+- Stock imported from Saleor again replaces the counts here, so record real sales only
+  after the final import.
+- The code is in `apps/backend/src/lib/in-store-sales`, `src/workflows/in-store-sale.ts`
+  and `src/modules/shop-payments`.
+
 ## Team jersey orders
 
 A jersey marked for teams gets an "Order for team" button. The team either fills in
