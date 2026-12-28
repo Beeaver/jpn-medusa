@@ -71,6 +71,12 @@ export type TeamConversation = {
   list_locked: boolean
 }
 
+/** Sent back by the customer already, so the next step is the shop's. */
+export const isSentBack = ({ entries, latest_version }: TeamConversation) =>
+  entries.some(
+    ({ kind, version }) => kind === "changes" && version === latest_version
+  )
+
 export type TeamAnswer =
   | { kind: "message"; text: string }
   | { kind: "changes"; text: string; version: number }

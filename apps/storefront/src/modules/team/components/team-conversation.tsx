@@ -1,13 +1,6 @@
 "use client"
 
-import { OFFLINE_ERROR } from "@lib/constants"
-import { answerShop, listOrderTeams } from "@lib/data/team"
-import {
-  MAX_TEXT,
-  TeamAnswer,
-  TeamConversation as Conversation,
-  TeamEntry,
-} from "@lib/util/team"
+import { isSentBack, MAX_TEXT, TeamEntry } from "@lib/util/team"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import {
   Button,
@@ -16,9 +9,8 @@ import {
   ValidatedForm,
 } from "@xsite/common/client"
 import Image from "next/image"
-import { useCallback, useEffect, useRef, useState } from "react"
-
-const REFRESH_MS = 30_000
+import { useRef } from "react"
+import type { TeamChat } from "../hooks/use-team-chat"
 
 const time = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
@@ -78,90 +70,19 @@ const Entry = ({ entry }: { entry: TeamEntry }) => {
 }
 
 /** Designs from the shop, which the customer approves or sends back. */
-export default function TeamConversation({
-  id,
-  orderId,
-  conversation: loaded,
-}: {
-  id: string
-  orderId: string
-  conversation: Conversation
-}) {
-  const [conversation, setConversation] = useState(loaded)
-  const [mode, setMode] = useState<"message" | "changes" | "approval">(
-    "message"
-  )
-  const [text, setText] = useState("")
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string>()
+export default function TeamConversation({ chat }: { chat: TeamChat }) {
+  const { conversation, mode, text, setText, pending, error, send } = chat
   const field = useRef<HTMLTextAreaElement>(null)
-  const isPending = useRef(false)
-  const answers = useRef(0)
-
-  // Not router.refresh(): without a connection that reloads the whole page, and
-  // what was typed is lost.
-  const refresh = useCallback(async () => {
-    if (document.visibilityState !== "visible" || isPending.current) return
-    const before = answers.current
-    const teams = await listOrderTeams(orderId).catch(() => undefined)
-    const team = teams?.find((team) => team.id === id)
-    // An answer sent meanwhile knows more than this.
-    if (team && before === answers.current) {
-      setConversation(team.conversation)
-    }
-  }, [id, orderId])
-
-  useEffect(() => {
-    if (conversation.closed) return
-    const timer = setInterval(refresh, REFRESH_MS)
-    document.addEventListener("visibilitychange", refresh)
-    return () => {
-      clearInterval(timer)
-      document.removeEventListener("visibilitychange", refresh)
-    }
-  }, [conversation.closed, refresh])
-
   const { entries, latest_version, approved_version, closed } = conversation
-  // An answer is about the version that was on the page when it was started, so
-  // a newer one starts over. What was typed stays.
-  useEffect(() => setMode("message"), [latest_version])
-
-  // Sent back already, so the next step is the shop's.
-  const wasSentBack = entries.some(
-    ({ kind, version }) => kind === "changes" && version === latest_version
-  )
+  const wasSentBack = isSentBack(conversation)
 
   const fieldLabel =
     mode === "changes"
       ? `What to change in version ${latest_version}`
       : "Message"
 
-  const send = async (answer: TeamAnswer) => {
-    if (isPending.current) return
-    isPending.current = true
-    answers.current += 1
-    setPending(true)
-    setError(undefined)
-    const result = await answerShop(id, answer).catch(() => ({
-      error: OFFLINE_ERROR,
-      conversation: undefined,
-    }))
-    isPending.current = false
-    setPending(false)
-    if (!result.conversation) {
-      setError(result.error)
-      // There may be a newer design, or the shop may have closed this.
-      refresh()
-      return
-    }
-    setConversation(result.conversation)
-    setMode("message")
-    if (answer.kind !== "approval") setText("")
-  }
-
   const open = (next: typeof mode) => {
-    setError(undefined)
-    setMode(next)
+    chat.open(next)
     if (next === "changes") {
       requestAnimationFrame(() => field.current?.focus())
     }

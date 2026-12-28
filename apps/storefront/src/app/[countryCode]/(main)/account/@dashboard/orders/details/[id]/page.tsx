@@ -7,6 +7,8 @@ import { notFound } from "next/navigation"
 
 type Props = {
   params: Promise<{ countryCode: string; id: string }>
+  /** `team` is in the links of the emails about its design. */
+  searchParams: Promise<{ team?: string }>
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -25,6 +27,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function OrderDetailPage(props: Props) {
   const params = await props.params
+  const { team } = await props.searchParams
   const order = await retrieveOrder(params.id).catch(() => null)
 
   if (!order) {
@@ -40,6 +43,7 @@ export default async function OrderDetailPage(props: Props) {
       order={order}
       channel={params.countryCode}
       teams={teams}
+      openTeam={team}
     />
   )
 }

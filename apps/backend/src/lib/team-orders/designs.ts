@@ -278,7 +278,7 @@ const EMAILS = {
 /** A failed email never undoes what was sent in the conversation. */
 async function emailCustomer(
   container: MedusaContainer,
-  { team_name }: TeamOrderRecord,
+  { id, team_name }: TeamOrderRecord,
   order: PlacedOrder,
   kind: keyof typeof EMAILS
 ): Promise<boolean> {
@@ -287,7 +287,7 @@ async function emailCustomer(
   }
   const { subject, text, button } = EMAILS[kind]
   const link = new URL(
-    `/account/orders/details/${order.id}`,
+    `/account/orders/details/${order.id}?team=${id}`,
     process.env.STOREFRONT_URL || "http://localhost:8000"
   ).toString()
   const note = `Sign in with ${order.email} to open order ${order.display_id}.`

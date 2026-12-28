@@ -25,7 +25,8 @@ describe("sign-in emails", () => {
   it("only continues to pages of the store", () => {
     expect(toNextPath("/checkout")).toBe("/checkout")
     expect(toNextPath("/account/orders")).toBe("/account/orders")
-    for (const bad of [undefined, "", "//evil.example", "https://evil.example", "/a/../b", "/\\evil"]) {
+    expect(toNextPath("/account/orders?team=team_1")).toBe("/account/orders?team=team_1")
+    for (const bad of [undefined, "", "//evil.example", "https://evil.example", "/a/../b", "/\\evil", "?a=1", "/a?b=//evil"]) {
       expect(toNextPath(bad)).toBe("/account")
     }
   })

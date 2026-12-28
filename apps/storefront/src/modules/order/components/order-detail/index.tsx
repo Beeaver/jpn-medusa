@@ -12,6 +12,7 @@ import { HttpTypes } from "@medusajs/types"
 import Help from "@modules/order/components/help"
 import OrderDelivery from "@modules/order/components/order-delivery"
 import OrderPayment from "@modules/order/components/order-payment"
+import PrintDetails from "@modules/order/components/print-details"
 import { AccountOrderDetail } from "@xsite/ui-account1"
 import Link from "next/link"
 import { ReactNode } from "react"
@@ -58,7 +59,10 @@ export default function OrderDetail({
           delivery: isPickupOrder(order) ? "Pickup" : "Delivery",
         }}
       >
-        {children}
+        <div className="space-y-3 empty:hidden">
+          {children}
+          <PrintDetails order={order} />
+        </div>
       </AccountOrderDetail>
       <div className="mt-8 border-t border-border pt-6">
         <Help channel={channel} orderNumber={order.display_id!} />

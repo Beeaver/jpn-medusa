@@ -44,7 +44,7 @@ export function parseLinkToken(token: string) {
 
 /** Only pages of our own store: "/checkout", never "//evil.example". */
 export const toNextPath = (value?: string) =>
-  value && /^(\/[a-z0-9_-]+)+$/i.test(value) ? value : "/account"
+  value && /^(\/[a-z0-9_-]+)+(\?[a-z0-9_=&-]+)?$/i.test(value) ? value : "/account"
 
 /**
  * Why no email may be sent now, given when the earlier ones went to the same

@@ -7,7 +7,7 @@ export default function JerseyHeading({
   note,
   children,
 }: {
-  jersey: TeamJersey
+  jersey: Pick<TeamJersey, "title" | "thumbnail" | "role">
   note?: string
   children?: ReactNode
 }) {
