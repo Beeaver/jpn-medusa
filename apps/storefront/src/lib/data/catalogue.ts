@@ -159,6 +159,10 @@ const listScope = async ({
   )
 }
 
+/** Addresses of the products sold in a channel, for the sitemap. */
+export const listProductHandles = async (countryCode: string) =>
+  (await listCatalogue(countryCode)).map(({ card }) => card.handle)
+
 /** One page of cards, for loading more while scrolling. */
 export async function listCards(scope: CatalogueScope, params: SearchParams) {
   const matches = applyFilters(await listScope(scope), parseFilters(params))

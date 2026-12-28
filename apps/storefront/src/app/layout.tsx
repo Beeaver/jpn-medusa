@@ -1,4 +1,5 @@
 import { getBaseURL } from "@lib/util/env"
+import Analytics from "@modules/common/components/analytics"
 import { Metadata } from "next"
 import { Inter, Kanit } from "next/font/google"
 import "styles/globals.css"
@@ -31,6 +32,7 @@ export default function RootLayout(props: { children: React.ReactNode }) {
     >
       <body>
         <main className="relative">{props.children}</main>
+        <Analytics />
       </body>
     </html>
   )

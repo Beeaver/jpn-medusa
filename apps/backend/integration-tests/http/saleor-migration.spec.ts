@@ -255,6 +255,61 @@ medusaIntegrationTestRunner({
       expect(Math.round(age / 86_400_000)).toBe(30)
     })
 
+    /** Stock of size M in Pokhara, where order 5002 waits. */
+    const pokharaStock = async () => {
+      const [m] = await graph(
+        "product_variant",
+        ["inventory_items.inventory.location_levels.*", "inventory_items.inventory.location_levels.stock_locations.name"],
+        { sku: "ARG-FULL-2" }
+      )
+      const level = m.inventory_items[0].inventory.location_levels.find((l: any) =>
+        /pokhara/i.test(l.stock_locations[0].name)
+      )
+      return [level.stocked_quantity, level.reserved_quantity]
+    }
+
+    stage("sets stock aside for open orders", async () => {
+      // Saleor has 3, of which 1 is promised to order 5002.
+      expect(await pokharaStock()).toEqual([3, 1])
+      const reservations = await graph("reservation", ["quantity", "line_item_id"])
+      expect(reservations).toHaveLength(1)
+
+      // Neither step may count it twice.
+      await run(["orders"])
+      await run(["stock"])
+      expect(await pokharaStock()).toEqual([3, 1])
+    })
+
+    stage("lets staff fulfill an open order, and keeps that on the next run", async () => {
+      const { data } = await api.get("/admin/orders?limit=50&fields=id,display_id,*items", admin)
+      const order = data.orders.find((o: any) => o.display_id === 5002)
+      const { data: found } = await api.get("/admin/stock-locations", admin)
+      const { id: location_id } = found.stock_locations.find((l: any) => /pokhara/i.test(l.name))
+      const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
+      await api.post(
+        `/admin/orders/${order.id}/fulfillments`,
+        { location_id, items: [{ id: order.items[0].id, quantity: 1 }] },
+        admin
+      )
+      const { fulfillment_id: fulfillmentId } = await pg("order_fulfillment")
+        .where({ order_id: order.id })
+        .first("fulfillment_id")
+      expect(await pokharaStock()).toEqual([2, 0])
+
+      const steps = await run(["orders"])
+      expect(steps.orders.failed).toBe(0)
+      expect(await pokharaStock()).toEqual([2, 0])
+
+      // Canceling opens the order again. Medusa sets the item aside itself then.
+      await api.post(`/admin/orders/${order.id}/fulfillments/${fulfillmentId}/cancel`, {}, admin)
+      expect(await pokharaStock()).toEqual([3, 1])
+      await run(["stock", "orders"])
+      expect(await pokharaStock()).toEqual([3, 1])
+      await pg("order_fulfillment").where({ fulfillment_id: fulfillmentId }).delete()
+      await pg("fulfillment_item").where({ fulfillment_id: fulfillmentId }).delete()
+      await pg("fulfillment").where({ id: fulfillmentId }).delete()
+    })
+
     const orderHistory = async () => {
       const { data } = await api.get(
         "/admin/orders?limit=50&fields=id,display_id,payment_status,fulfillment_status,metadata,*payment_collections.payments,*payment_collections.payments.refunds,*fulfillments,*fulfillments.labels,*fulfillments.items,*items.detail,summary",
@@ -379,6 +434,7 @@ medusaIntegrationTestRunner({
         UPDATE product_product SET name = 'Argentina Home 2026' WHERE id = 1;
         UPDATE product_productvariantchannellisting SET price_amount = 1700 WHERE variant_id = 1 AND channel_id = 1;
         UPDATE product_productvariant SET name = 'XL' WHERE id = 2;
+        UPDATE product_productvariantchannellisting SET price_amount = 0, discounted_price_amount = 0 WHERE variant_id = 2;
         INSERT INTO product_productvariant (product_id, name, sku, sort_order) VALUES (1, 'XXL', 'arg full 9', 9);
         INSERT INTO product_productvariantchannellisting (variant_id, channel_id, price_amount) VALUES (8, 1, 1500);
         DELETE FROM product_productvariant WHERE id = 3;
@@ -399,8 +455,8 @@ medusaIntegrationTestRunner({
 
       const [arg] = await graph("product", ["title", "options.values.value", "variants.title", "variants.sku", "variants.prices.amount", "variants.options.value", "variants.metadata"], { handle: "argentina-home-26" })
       expect(arg.title).toBe("Argentina Home 2026")
-      const sizes = Object.fromEntries(arg.variants.map((v: any) => [v.title, [v.options[0].value, v.prices[0].amount]]))
-      expect(sizes).toEqual({ S: ["S", 1700], XL: ["XL", 1500], XXL: ["XXL", 1500] })
+      const sizes = Object.fromEntries(arg.variants.map((v: any) => [v.title, [v.options[0].value, v.prices[0]?.amount]]))
+      expect(sizes).toEqual({ S: ["S", 1700], XL: ["XL", undefined], XXL: ["XXL", 1500] })
       expect(arg.options[0].values.map((v: any) => v.value).sort()).toEqual(["S", "XL", "XXL"])
       const [boots] = await graph("product", ["status"], { handle: "predator-boots" })
       expect(boots.status).toBe("draft")
@@ -410,6 +466,7 @@ medusaIntegrationTestRunner({
       const late = (await orderHistory())[5002]
       expect([late.payment_status, late.fulfillment_status]).toEqual(["captured", "shipped"])
       expect(late.payment_collections[0].payments[0].metadata.saleor_method).toBe("eSewa")
+      expect(await graph("reservation", ["id"])).toHaveLength(0)
       // The password set by the first sign-in survived the update.
       expect((await signIn("sita@example.com", "old-password")).status).toBe(200)
     })

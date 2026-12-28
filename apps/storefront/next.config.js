@@ -13,6 +13,16 @@ const S3_PATHNAME = process.env.MEDUSA_CLOUD_S3_PATHNAME
  */
 const nextConfig = {
   reactStrictMode: true,
+  // The Saleor store's page for a new password. Customers get a code by email now.
+  async redirects() {
+    return [
+      {
+        source: "/:channel/forgot-password",
+        destination: "/:channel/account",
+        permanent: true,
+      },
+    ]
+  },
   // Self-contained server bundle for the Docker image.
   output: "standalone",
   logging: {

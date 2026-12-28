@@ -143,6 +143,22 @@ an account. Passwords still work, including those from Saleor.
   anything already in the bag. If the bag has a problem, it opens the bag instead.
 - Nothing is ordered or paid before "Place order".
 
+## Order emails
+
+Each new order sends the customer an email with what they ordered, the total, how
+they pay and a link to the order (`src/lib/order-email`). It needs the SMTP settings
+above. Imported orders, and orders created with notifications off, send nothing. An
+email that fails is logged and never affects the order.
+
+## Search engines and analytics
+
+- `/sitemap.xml` lists every channel's products, categories and collections that can be
+  bought from. `robots.txt` points to it, except with `STOREFRONT_NOINDEX=true`.
+- Product pages use the search title and description staff set in Saleor, and tell
+  search engines the price and stock.
+- Google Analytics runs when `GA_MEASUREMENT_ID` is set, after a rebuild. Pages whose
+  address lets whoever has it in (sign-in links, team links, orders) don't load it.
+
 ## Size guide, and a name and number on one jersey
 
 Both are set in the admin under **Size guide and printing** (`/app/jersey-options`,
@@ -267,6 +283,8 @@ it found, save the settings, then run the steps one by one or all together.
   Unchanged items are skipped and changed ones are updated in place. If that
   record is missing, items are matched by Saleor id, then by handle, SKU or
   email. A changed item overwrites edits made to it in Medusa.
+- **Never run Stock once Medusa sells.** It sets stock to what Saleor has, without
+  the new sales.
 - A deploy during a run stops it. Run the step again to finish.
 
 | Saleor | Medusa |
@@ -274,6 +292,8 @@ it found, save the settings, then run the steps one by one or all together.
 | Product in several collections | In the smallest one, plus a `collection:<handle>` tag for each |
 | SKU `arg full 1` | `ARG-FULL-1`; the old one is in the variant's `saleor_sku` metadata |
 | Stock on hand less allocated | Stock at the location chosen for the warehouse |
+| Open order | Its items also reserved there, with the stock for them on top, so staff can fulfill it and the shop can still sell the same number |
+| Price of 0 | No price, so the size can't be bought |
 | Channels with different prices in one region | The default channel's price, with a warning |
 | Product deleted since the last run | Draft |
 | Order number and date | Kept. New Medusa orders start 1000 higher |
@@ -285,7 +305,7 @@ it found, save the settings, then run the steps one by one or all together.
 | Returned items | A fulfillment marked "returned" in "Saleor history"; there is no Medusa return |
 
 Payments and fulfillments are written straight to the database, so no payment
-provider is contacted, no email is sent and stock stays as it is. An order that
+provider is contacted, no email is sent and what the shop can sell stays the same. An order that
 got its own payment or fulfillment in Medusa keeps those, with a warning.
 Refunding an imported payment in Medusa only records it: send the money back
 yourself.
@@ -376,13 +396,9 @@ NEXT_PUBLIC_BASE_URL=http://localhost:8000
 The store is then at http://localhost:8000/main.
 
 Run the backend's unit tests with `cd apps/backend && pnpm test:unit`. The
-integration tests cover email sign-in, staff access, stock by channel and the Saleor import, which runs against a
+integration tests cover email sign-in, order emails, staff access, stock by channel and the Saleor import, which runs against a
 sample Saleor database. They need Postgres and create their own databases:
 
 ```bash
 DB_HOST=localhost DB_USERNAME=postgres DB_PASSWORD=<password> pnpm test:integration:http
 ```
-
-## Not done yet
-
-- The import from Saleor has not run on real data yet.
