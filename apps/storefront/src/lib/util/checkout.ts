@@ -178,13 +178,22 @@ export function getEsewaForm(session: HttpTypes.StorePaymentSession) {
     : undefined
 }
 
+/**
+ * What the backend found for a cart's eSewa payments. `short` and `failed` are
+ * paid without an order; the shop is told about both.
+ */
+export type EsewaStatus = "none" | "ordered" | "short" | "failed" | "unknown"
+
 /** Reasons the eSewa return routes put in ?payment_error=. */
 export const PAYMENT_ERRORS: Record<string, string> = {
   esewa_cancelled:
     "The eSewa payment was cancelled. You can try again or choose another payment method.",
-  esewa_not_complete: "eSewa did not complete the payment. Please try again.",
-  esewa_bad_response:
-    "We could not read eSewa's response. If money left your account, contact us before paying again.",
-  esewa_not_verified:
-    "We could not confirm the eSewa payment yet. If money left your account, contact us before paying again.",
+  esewa_none:
+    "eSewa did not complete the payment. You can try again or choose another payment method.",
+  esewa_unknown:
+    "We couldn't confirm your eSewa payment yet. If money left your account, please don't pay again: we keep checking and place your order as soon as eSewa confirms it.",
+  esewa_short:
+    "Your eSewa payment arrived, but your bag costs more now. Please contact us to complete the order or get your money back.",
+  esewa_failed:
+    "Your eSewa payment arrived, but we couldn't place the order. Please don't pay again. We know about it, and you can contact us about your order.",
 }
