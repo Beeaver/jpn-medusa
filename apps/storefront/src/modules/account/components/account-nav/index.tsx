@@ -3,7 +3,7 @@
 import { signout } from "@lib/data/customer"
 import { useLocalizedPath } from "@lib/hooks/use-localized-path"
 import { AccountNav as Nav } from "@xsite/ui-account1"
-import { House, MapPin, Package, User } from "lucide-react"
+import { House, LogOut, MapPin, Package, User } from "lucide-react"
 import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
 import { useTransition } from "react"
@@ -42,6 +42,8 @@ export default function AccountNav() {
         window.scrollTo(0, 0)
         startTransition(() => signout(channel))
       }}
+      signOutIcon={<LogOut className="size-4" />}
+      signingOut={isSigningOut}
       labels={{ signOut: isSigningOut ? "Signing out…" : "Sign out" }}
     />
   )

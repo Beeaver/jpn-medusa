@@ -26,6 +26,9 @@ export default function OrderOverview({
       linkComponent={OrderLink}
       moreHref={more && localizedPath(channel, more.path)}
       moreCount={more?.count}
+      // Keeps the place in the list. Next.js ignores `scroll` when it reuses the
+      // prefetched list without `?show=`, so this address gets its own prefetch.
+      moreLinkProps={{ scroll: false, prefetch: true }}
       labels={{ more: "Show more orders" }}
       emptyState={
         <div data-testid="no-orders-container">
