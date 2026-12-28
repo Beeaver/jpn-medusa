@@ -30,6 +30,19 @@
   --font-display: var(--font-kanit), sans-serif;
 }
 
+@theme {
+  --text-3xl: 2rem;
+}
+
+/* Smaller headings on phones, up to the `sm` breakpoint. The packages use the
+   same sizes, so this covers product names, the bag, checkout and the banner. */
+@media (width < 40rem) {
+  :root {
+    --text-3xl: 1.5rem;
+    --text-4xl: 1.875rem;
+  }
+}
+
 /* Brand theme, with the colours of the Saleor storefront at jerseypasalnepal.com. */
 *:root {
   --background: #ffffff;
@@ -167,7 +180,7 @@
   }
 
   .text-2xl-semi {
-    @apply text-[30px] leading-[48px] font-semibold;
+    @apply text-2xl font-semibold sm:text-[30px] sm:leading-[48px];
   }
 
   .text-3xl-regular {
