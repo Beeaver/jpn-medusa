@@ -154,7 +154,8 @@ export function buildPrices(
 
   for (const target of targets) {
     const amount = listings.find((l) => l.channel === target.slug)?.amount
-    if (amount === null || amount === undefined) {
+    // Staff left some sizes at 0, which would give them away.
+    if (!amount) {
       continue
     }
     const first = byCurrency.get(target.currency)
@@ -242,4 +243,16 @@ export function chunk<T>(items: T[], size: number): T[][] {
     chunks.push(items.slice(i, i + size))
   }
   return chunks
+}
+
+/** What to add and remove so that `saved` holds the same items as `wanted`. */
+export function sameItems<W, S extends W>(
+  wanted: W[],
+  saved: S[],
+  keyOf: (item: W) => string
+): { added: W[]; removed: S[] } {
+  const left = new Map<string, S[]>()
+  saved.forEach((item) => left.set(keyOf(item), [...(left.get(keyOf(item)) ?? []), item]))
+  const added = wanted.filter((item) => !left.get(keyOf(item))?.shift())
+  return { added, removed: [...left.values()].flat() }
 }

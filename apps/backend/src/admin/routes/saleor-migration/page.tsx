@@ -69,7 +69,7 @@ const STEPS: { name: StepName; title: string; about: string }[] = [
   {
     name: "orders",
     title: "Orders",
-    about: "Orders with their channel, payment methods, payments and fulfillments. Sends no emails, moves no money and doesn't change stock",
+    about: "Orders with their channel, payment methods, payments and fulfillments. Sets stock aside for the ones still open. Sends no emails and moves no money",
   },
   {
     name: "archive",

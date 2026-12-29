@@ -159,8 +159,11 @@ module.exports = defineConfig({
     { resolve: "./src/modules/saleor-migration" },
     // Stays: what Saleor knew and Medusa has no place for.
     { resolve: "./src/modules/saleor-archive" },
+    // Every payment started on eSewa, for the provider below.
+    { resolve: "./src/modules/esewa-payments" },
     {
       resolve: "@medusajs/medusa/payment",
+      dependencies: ["esewaPayments"],
       options: {
         providers: [
           {
@@ -171,10 +174,14 @@ module.exports = defineConfig({
               secretKey: process.env.ESEWA_SECRET_KEY,
               environment: process.env.ESEWA_ENVIRONMENT || "test",
               storefrontUrl: process.env.STOREFRONT_URL,
+              formUrl: process.env.ESEWA_FORM_URL,
+              statusUrl: process.env.ESEWA_STATUS_URL,
             },
           },
           // Stays: names how orders imported from Saleor were paid.
           { resolve: "./src/modules/saleor-payments", id: "saleor" },
+          // How in-store sales were paid: recorded by staff, contacts nobody.
+          { resolve: "./src/modules/shop-payments", id: "shop" },
         ],
       },
     },

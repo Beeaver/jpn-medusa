@@ -8,6 +8,7 @@ CREATE TABLE channel_channel (id serial PRIMARY KEY, name text, slug text UNIQUE
 CREATE TABLE account_address (id serial PRIMARY KEY, first_name text DEFAULT '', last_name text DEFAULT '', company_name text DEFAULT '', street_address_1 text DEFAULT '', street_address_2 text DEFAULT '', city text DEFAULT '', city_area text DEFAULT '', postal_code text DEFAULT '', country varchar(2), country_area text DEFAULT '', phone text DEFAULT '');
 CREATE TABLE warehouse_warehouse (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text, slug text, address_id int);
 CREATE TABLE warehouse_channelwarehouse (id serial PRIMARY KEY, channel_id int, warehouse_id uuid);
+CREATE TABLE warehouse_allocation (id serial PRIMARY KEY, order_line_id uuid, stock_id int, quantity_allocated int DEFAULT 0);
 CREATE TABLE warehouse_stock (id serial PRIMARY KEY, warehouse_id uuid, product_variant_id int, quantity int, quantity_allocated int DEFAULT 0);
 CREATE TABLE product_category (id serial PRIMARY KEY, name text, slug text, description jsonb, parent_id int, lft int, rght int, tree_id int, level int, seo_title text, seo_description text);
 CREATE TABLE product_collection (id serial PRIMARY KEY, name text, slug text, seo_title text, seo_description text);
@@ -86,6 +87,9 @@ INSERT INTO product_productmedia (product_id, image, sort_order) VALUES
 INSERT INTO warehouse_stock (warehouse_id, product_variant_id, quantity, quantity_allocated) VALUES
   ('00000000-0000-0000-0000-000000000001', 1, 10, 3), ('00000000-0000-0000-0000-000000000003', 1, 5, 0),
   ('00000000-0000-0000-0000-000000000002', 1, 4, 0), ('00000000-0000-0000-0000-000000000001', 4, 2, 5);
+-- Order 5002, a pickup order still open, waits in Pokhara.
+INSERT INTO warehouse_stock (warehouse_id, product_variant_id, quantity, quantity_allocated) VALUES ('00000000-0000-0000-0000-000000000002', 2, 3, 1);
+INSERT INTO warehouse_allocation (order_line_id, stock_id, quantity_allocated) VALUES ('20000000-0000-0000-0000-000000000002', 5, 1);
 INSERT INTO account_user (email, first_name, last_name, password, is_staff, is_active, is_confirmed, default_shipping_address_id) VALUES
   ('Sita@Example.com', 'Sita', 'Rai', '${djangoHash("old-password")}', false, true, true, 3),
   ('reset@example.com', 'Ram', '', '!unusable', false, true, true, NULL),

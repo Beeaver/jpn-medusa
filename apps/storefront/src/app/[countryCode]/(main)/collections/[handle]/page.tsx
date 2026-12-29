@@ -21,6 +21,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const metadata = {
     title: `${collection.title} | Jersey Pasal Nepal`,
     description: `${collection.title} collection`,
+    alternates: {
+      canonical: `/${params.countryCode}/collections/${params.handle}`,
+    },
   } as Metadata
 
   return metadata

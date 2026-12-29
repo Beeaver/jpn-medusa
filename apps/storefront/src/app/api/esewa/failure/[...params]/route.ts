@@ -1,6 +1,4 @@
-import { setCartId } from "@lib/data/cookies"
-import { localizedPath } from "@lib/util/localized-path"
-import { redirect } from "next/navigation"
+import { returnFromEsewa } from "@lib/data/esewa-return"
 import { NextRequest } from "next/server"
 
 /**
@@ -13,12 +11,5 @@ export async function GET(
 ) {
   const [cartId, channel] = (await params).params
 
-  if (cartId) {
-    await setCartId(cartId)
-  }
-
-  // Relative, because the server only knows its container address, not the shop's.
-  redirect(
-    localizedPath(channel, "/checkout?payment_error=esewa_cancelled")
-  )
+  return returnFromEsewa(cartId, channel, "esewa_cancelled")
 }

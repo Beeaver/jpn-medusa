@@ -5,11 +5,13 @@ import { sdk } from "@lib/config"
 import { isEsewa } from "@lib/constants"
 import { findBagProblem } from "@lib/util/bag"
 import {
+  type EsewaStatus,
   getEsewaForm,
   findOfferedOption,
   hasStock,
   isPickup,
   LastOrder,
+  PAYMENT_ERRORS,
   toNepalAddress,
   toStoreAddress,
 } from "@lib/util/checkout"
@@ -206,45 +208,27 @@ export async function selectCheckoutShipping(
   }
 }
 
-/**
- * Starts a payment for the cart's current total. Every eSewa attempt gets its
- * own transaction, as eSewa does not reopen a cancelled one. The session keeps
- * the earlier ones, so a late payment on any of them is still found.
- */
+/** Starts a payment for the cart's current total. */
 async function startPayment(cart: HttpTypes.StoreCart, providerId: string) {
-  if (!isEsewa(providerId)) {
-    await initiatePaymentSession(cart, { provider_id: providerId })
-    return
-  }
+  await initiatePaymentSession(cart, { provider_id: providerId })
+}
 
-  const previous = cart.payment_collection?.payment_sessions?.find((session) =>
-    isEsewa(session.provider_id)
-  )?.data as
-    | {
-        transaction_uuid?: string
-        total_amount?: string
-        previous_transactions?: unknown[]
-      }
-    | undefined
-
-  await initiatePaymentSession(cart, {
-    provider_id: providerId,
-    data: {
-      cart_id: cart.id,
-      channel: cart.metadata?.channel,
-      previous_transactions: [
-        ...(previous?.transaction_uuid
-          ? [
-              {
-                transaction_uuid: previous.transaction_uuid,
-                total_amount: previous.total_amount,
-              },
-            ]
-          : []),
-        ...(previous?.previous_transactions ?? []),
-      ],
-    },
-  })
+/**
+ * Asks the backend whether the cart was paid on eSewa. If it was, the backend
+ * places the order, and completing the cart returns it.
+ */
+export async function settleEsewa(cartId: string): Promise<EsewaStatus> {
+  return sdk.client
+    .fetch<{ status: EsewaStatus }>(`/store/carts/${cartId}/esewa`, {
+      method: "POST",
+      headers: { ...(await getAuthHeaders()) },
+      cache: "no-store",
+    })
+    .then(({ status }) => status)
+    .catch((error) => {
+      console.error(error)
+      return "unknown"
+    })
 }
 
 export async function selectCheckoutPayment(
@@ -281,6 +265,13 @@ export async function prepareOrder(
       getBagLimits(cart),
       listCartShippingMethods(cart.id),
     ])
+    // Paid already, for example in another tab: never ask for it twice.
+    const paid = await settleEsewa(cart.id)
+    if (paid === "ordered") return {}
+    if (paid === "short" || paid === "failed") {
+      return { error: PAYMENT_ERRORS[`esewa_${paid}`] }
+    }
+
     const problem = findBagProblem(cart, limits)
     if (problem) return { error: problem }
 
@@ -317,7 +308,8 @@ export async function prepareOrder(
           Number(session.amount) === current.total
       )
 
-    if (!findSession(cart)) {
+    // eSewa takes every transaction once, so each try gets its own.
+    if (isEsewa(selection.paymentId) || !findSession(cart)) {
       await startPayment(cart, selection.paymentId)
       cart = (await retrieveCheckoutCart()) ?? cart
     }

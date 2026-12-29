@@ -3,10 +3,14 @@ import { StepContext } from "../context"
 import { chunk } from "../transform"
 import { MigrationError } from "../types"
 import { resolveLocations } from "./channels"
+import { levelKey as key, reservedForOrders } from "./reservations"
 
 const BATCH = 200
 
-/** Sets each size's stock to what Saleor can still sell. Safe to repeat daily. */
+/**
+ * Sets each size's stock to what Saleor can still sell, plus what is set aside
+ * for its open orders. Safe to repeat until Medusa sells: it overwrites stock.
+ */
 export async function importStock(ctx: StepContext): Promise<void> {
   const { container, report, source, store } = ctx
   const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
@@ -28,14 +32,15 @@ export async function importStock(ctx: StepContext): Promise<void> {
     .whereNull("deleted_at")
   const itemOf = new Map(links.map((l) => [l.variant_id, l.inventory_item_id]))
 
+  const reserved = await reservedForOrders(pg)
   // Several Saleor warehouses may share one Medusa location.
   const wanted = new Map<string, { item: string; location: string; quantity: number }>()
-  const key = (item: string, location: string) => `${item}|${location}`
   for (const variant of variants.values()) {
     const item = itemOf.get(variant.medusa_id)
     if (item) {
       for (const location of new Set(locations.values())) {
-        wanted.set(key(item, location), { item, location, quantity: 0 })
+        const quantity = reserved.get(key(item, location)) ?? 0
+        wanted.set(key(item, location), { item, location, quantity })
       }
     }
   }

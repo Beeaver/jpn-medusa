@@ -3,6 +3,7 @@ import {
   validateAndTransformBody,
 } from "@medusajs/framework/http"
 import { dropStaleCustomerToken } from "../lib/email-sign-in/stale-token"
+import { esewaSessionGuard } from "../lib/esewa/guard"
 import {
   orderPhoneGuard,
   paymentPhoneGuard,
@@ -42,7 +43,7 @@ export default defineMiddlewares({
     {
       matcher: "/store/payment-collections/:id/payment-sessions",
       method: ["POST"],
-      middlewares: [paymentPhoneGuard],
+      middlewares: [paymentPhoneGuard, esewaSessionGuard],
     },
     {
       matcher: "/store/customers",
