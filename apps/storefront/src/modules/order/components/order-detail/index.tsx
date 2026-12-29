@@ -21,11 +21,14 @@ import { ReactNode } from "react"
 export default function OrderDetail({
   order,
   channel,
+  headingLevel,
   teamNote,
   children,
 }: {
   order: HttpTypes.StoreOrder
   channel: string
+  /** 1 where the order number is the page's title. */
+  headingLevel?: 1 | 2
   /** Shown on a team's jerseys that have no sizes yet. */
   teamNote?: string
   /** More about the order, below its items. */
@@ -39,13 +42,18 @@ export default function OrderDetail({
     <>
       <AccountOrderDetail
         number={`#${order.display_id}`}
+        headingLevel={headingLevel}
         status={getOrderStatus(order)}
         events={getOrderEvents(order).map(({ label, at }) => ({
           label,
           date: at ? formatOrderDate(at) : "",
         }))}
         lines={toOrderLines(order, channel, teamNote)}
-        totals={toStoreTotals(order)}
+        totals={toStoreTotals(order).map((row) => ({
+          ...row,
+          display:
+            row.label === "Delivery" && row.amount === 0 ? "Free" : undefined,
+        }))}
         payment={
           payment.method || payment.status ? (
             <OrderPayment {...payment} />

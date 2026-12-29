@@ -33,6 +33,7 @@ export default function OrderDetailsTemplate({
         <OrderDetail
           order={order}
           channel={channel}
+          headingLevel={1}
           // They are in the team's pop-up.
           teamNote={teams?.length ? "" : undefined}
         >
