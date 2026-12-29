@@ -257,6 +257,16 @@ export async function importOrders(ctx: StepContext): Promise<void> {
     }
   }
 
+  // Photos for the order pages. Not part of the payload above: a new photo would
+  // change its fingerprint and replace the order.
+  await pg.raw(
+    `UPDATE order_line_item AS line SET thumbnail = product.thumbnail
+     FROM product
+     WHERE product.id = line.product_id
+       AND line.metadata->>'saleor_id' IS NOT NULL
+       AND line.thumbnail IS DISTINCT FROM product.thumbnail`
+  )
+
   await reserveOpenOrders(ctx)
 
   // New Medusa orders continue well after Saleor's numbers, so none repeat.

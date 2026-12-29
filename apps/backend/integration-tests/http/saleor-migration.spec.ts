@@ -238,6 +238,9 @@ medusaIntegrationTestRunner({
       const orders = await graph("order", ["*", "total", "summary.*", "items.*", "customer.email", "sales_channel.name", "shipping_methods.name"])
       const byNumber = Object.fromEntries(orders.map((o) => [o.display_id, o]))
       expect(Object.keys(byNumber).sort()).toEqual(["5001", "5002", "5003", "5005"])
+      const [jersey] = await graph("product", ["thumbnail"], { handle: "argentina-home-26" })
+      expect(jersey.thumbnail).toBeTruthy()
+      expect(byNumber[5001].items[0].thumbnail).toBe(jersey.thumbnail)
       expect(byNumber[5001]).toMatchObject({
         status: "completed",
         total: 3150,

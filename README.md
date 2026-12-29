@@ -334,6 +334,7 @@ it found, save the settings, then run the steps one by one or all together.
 | Channels with different prices in one region | The default channel's price, with a warning |
 | Product deleted since the last run | Draft |
 | Order number and date | Kept. New Medusa orders start 1000 higher |
+| Photo of an ordered product | The product's main photo today, set again on each run of Orders |
 | Open order | Status pending, with the Saleor status in its metadata |
 | Payment, refund | A captured payment and its refunds, on a provider named after the method: "Cash (SALEOR)", "Phonepay (SALEOR)" and so on |
 | How a payment recorded by hand was paid | Read from the order's "Payment Method", or else from the reference staff typed, such as `phonepay+cash`. "Not recorded" when neither says |
