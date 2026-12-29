@@ -1,5 +1,5 @@
 import { getMainMenu } from "@lib/data/menu"
-import { APP_LINKS, getSiteContent, TAGLINE } from "@lib/site-content"
+import { getSiteContent, TAGLINE } from "@lib/site-content"
 import { localizedPath } from "@lib/util/localized-path"
 import { Footer11 } from "@xsite/ui-footer11"
 
@@ -17,11 +17,6 @@ export default async function Footer({ channel }: { channel: string }) {
 
   return (
     <Footer11
-      apps={{
-        title: "Get the Jersey Pasal Nepal app",
-        description: "Shop from your phone, on iPhone and Android.",
-        links: APP_LINKS,
-      }}
       brand={{
         text: "JERSEY PASAL NEPAL",
         description: TAGLINE,

@@ -17,19 +17,6 @@ type SiteContent = {
 export const TAGLINE =
   "Your ultimate destination for premium sports jerseys and apparels."
 
-export const APP_LINKS = [
-  {
-    id: "ios",
-    store: "app-store" as const,
-    href: "https://apps.apple.com/us/app/jersey-pasal-nepal/id6745792783",
-  },
-  {
-    id: "android",
-    store: "google-play" as const,
-    href: "https://play.google.com/store/apps/details?id=com.beeaver.jerseypasalmobileapplication",
-  },
-]
-
 const SOCIALS: SiteContent["socials"] = [
   {
     platform: "facebook",
