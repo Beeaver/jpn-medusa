@@ -10,11 +10,14 @@ export default function OrderDetailsTemplate({
   order,
   channel,
   teams,
+  openTeam,
 }: {
   order: HttpTypes.StoreOrder
   channel: string
   /** Undefined when they couldn't be loaded. */
   teams?: CustomerTeamOrder[]
+  /** The team whose details are open from the start. */
+  openTeam?: string
 }) {
   return (
     <div data-testid="order-details-container">
@@ -30,11 +33,10 @@ export default function OrderDetailsTemplate({
         <OrderDetail
           order={order}
           channel={channel}
-          teamNote={
-            teams?.length ? "The team's details are listed below." : undefined
-          }
+          // They are in the team's pop-up.
+          teamNote={teams?.length ? "" : undefined}
         >
-          <TeamDetails order={order} teams={teams} />
+          <TeamDetails order={order} teams={teams} openTeam={openTeam} />
         </OrderDetail>
       </div>
     </div>

@@ -45,11 +45,15 @@ export const toPdpSizeGuide = (
   closeLabel: "Close",
 })
 
+type Printable = { metadata?: Record<string, unknown> | null }
+
+/** The name and number on a jersey in a bag or order. */
+export const getPrint = (item?: Printable) =>
+  item?.metadata?.personalisation as JerseyPrint | undefined
+
 /** "ASHA 07" for a jersey in a bag or order that has a print. */
-export function getPrintText(item?: {
-  metadata?: Record<string, unknown> | null
-}) {
-  const print = item?.metadata?.personalisation as JerseyPrint | undefined
+export function getPrintText(item?: Printable) {
+  const print = getPrint(item)
   return print
     ? [print.name.toUpperCase(), print.number].filter(Boolean).join(" ")
     : undefined
