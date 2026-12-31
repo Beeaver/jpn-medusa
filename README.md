@@ -245,7 +245,7 @@ quantity and fills in the players later. Goalkeeper jerseys can be added to both
 - **In the bag**, a team order is changed in its form and removed as a whole. The
   Store API refuses other changes to its lines (`src/lib/team-orders/guard.ts`).
 - **In the account**, the signed-in customer who placed the order has a
-  "View details" button for each team below the order's items. It opens the players,
+  "View details" button on the first item of each team. It opens the players,
   the printing status and the design. The links in design emails open it at once
   (`?team=<id>`), after signing in if needed. Names and numbers on single jerseys
   open the same way. The order confirmation page, which works without signing in,

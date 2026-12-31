@@ -23,21 +23,11 @@ export function toStoreLines(
       return {
         id: item.id,
         title: item.product_title ?? item.title,
-        subtitle:
-          [
-            item.variant_title,
-            teamOrderId && `Team order: ${getTeamName(item)}`,
-          ]
-            .filter(Boolean)
-            .join(" · ") || undefined,
+        subtitle: item.variant_title || undefined,
         tag: print ? { text: print, note: "Printed" } : undefined,
         thumbnail: item.thumbnail,
         href: item.product_handle
-          ? toPath(
-              `/products/${item.product_handle}${
-                teamOrderId ? `/team?edit=${teamOrderId}` : ""
-              }`
-            )
+          ? toPath(`/products/${item.product_handle}`)
           : undefined,
         quantity: item.quantity,
         // Only useful next to a line total that covers more than one.
@@ -49,16 +39,39 @@ export function toStoreLines(
         // Before promotions, which have their own row in the totals.
         total:
           item.original_total ?? item.total ?? item.unit_price * item.quantity,
+        maxQuantity: Math.min(
+          limits[item.variant_id ?? ""] ?? MAX_QUANTITY,
+          MAX_QUANTITY
+        ),
         // A team order changes in its own form, together with its players.
-        maxQuantity: teamOrderId
-          ? item.quantity
-          : Math.min(
-              limits[item.variant_id ?? ""] ?? MAX_QUANTITY,
-              MAX_QUANTITY
-            ),
+        ...(teamOrderId && {
+          group: {
+            id: teamOrderId,
+            label: `Team order: ${getTeamName(item)}`,
+          },
+          quantityLocked: true,
+          editHref: item.product_handle
+            ? toPath(
+                `/products/${item.product_handle}/team?edit=${teamOrderId}`
+              )
+            : undefined,
+          editLabel: "Edit team",
+        }),
       }
     })
 }
+
+/** The checkout's summary has no groups, so each line names its team. */
+export const toCheckoutLines = (
+  cart: HttpTypes.StoreCart,
+  toPath: (path: string) => string
+): StoreLine[] =>
+  toStoreLines(cart, toPath).map((line) => ({
+    ...line,
+    subtitle:
+      [line.subtitle, line.group?.label].filter(Boolean).join(" · ") ||
+      undefined,
+  }))
 
 /** Total rows as Medusa calculated them. Tax is part of the prices. */
 export function toStoreTotals(

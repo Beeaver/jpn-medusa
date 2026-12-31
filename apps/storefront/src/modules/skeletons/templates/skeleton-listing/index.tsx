@@ -3,7 +3,7 @@ import { Skeleton } from "@xsite/common/client"
 
 const SkeletonListing = () => (
   <div
-    className="content-container py-6 md:grid md:grid-cols-[17rem_minmax(0,1fr)] md:gap-x-10"
+    className="content-container py-6 md:grid md:grid-cols-[15rem_minmax(0,1fr)] md:gap-x-10"
     aria-busy
   >
     <div className="hidden flex-col gap-4 p-2 md:flex">

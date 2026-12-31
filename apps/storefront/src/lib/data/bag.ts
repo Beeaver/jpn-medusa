@@ -2,7 +2,6 @@
 
 import { channelHeaders } from "@lib/channels"
 import { sdk } from "@lib/config"
-import { getTeamOrderId } from "@lib/util/team"
 import { findBagProblem } from "@lib/util/bag"
 import { getTrackedStock } from "@lib/util/xsite"
 import { HttpTypes } from "@medusajs/types"
@@ -49,10 +48,19 @@ export async function changeBagQuantity(
 
 export async function removeFromBag(lineId: string): Promise<ActionResult> {
   try {
-    const line = (await retrieveCart())?.items?.find((i) => i.id === lineId)
-    const teamOrderId = getTeamOrderId(line)
-    // A team order's lines belong together, so they go together.
-    await (teamOrderId ? removeTeamOrder(teamOrderId) : deleteLineItem(lineId))
+    await deleteLineItem(lineId)
+    return { cart: await retrieveCart() }
+  } catch (error) {
+    return toResult(error)
+  }
+}
+
+/** A team order's lines belong together, so they go together. */
+export async function removeTeamFromBag(
+  teamOrderId: string
+): Promise<ActionResult> {
+  try {
+    await removeTeamOrder(teamOrderId)
     return { cart: await retrieveCart() }
   } catch (error) {
     return toResult(error)

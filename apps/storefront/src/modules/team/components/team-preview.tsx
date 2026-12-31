@@ -1,5 +1,5 @@
 import { findSharedNumbers, TeamJersey, TeamPlayer } from "@lib/util/team"
-import JerseyBack from "./jersey-back"
+import { JerseyBack } from "@xsite/atom-jersey-back"
 
 /** Every player's name and number, to check before confirming. */
 export default function TeamPreview({
@@ -23,9 +23,15 @@ export default function TeamPreview({
             <li key={index} className="min-w-0 text-center">
               <div className="bg-muted p-3">
                 <JerseyBack
-                  name={player.name}
+                  name={player.name.toUpperCase()}
                   number={player.number}
-                  role={jersey?.role}
+                  color={
+                    jersey?.role === "goalkeeper"
+                      ? "var(--foreground)"
+                      : "var(--primary)"
+                  }
+                  textColor="#fff"
+                  className="w-full"
                 />
               </div>
               <p className="mt-2 break-words text-sm font-semibold uppercase">

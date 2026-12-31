@@ -135,14 +135,13 @@ export default function ProductDetail({
             : undefined
         }
         trustItems={trust}
-        // The package's place for an action next to "Add to bag".
-        wishlistAction={
+        secondaryAction={
           isTeamJersey && (
             <Button
               asChild
               variant="outline"
               size="lg"
-              className="h-11 shrink-0 rounded-none px-4"
+              className="h-11 rounded-none"
             >
               <Link href={toPath(`/products/${product.handle}/team`)}>
                 Order for team

@@ -7,6 +7,7 @@ import {
   isPickupOrder,
   toOrderLines,
 } from "@lib/util/order"
+import { getPrint } from "@lib/util/jersey-options"
 import { getChannelLocale } from "@lib/util/xsite"
 import { HttpTypes } from "@medusajs/types"
 import Help from "@modules/order/components/help"
@@ -23,6 +24,7 @@ export default function OrderDetail({
   channel,
   headingLevel,
   teamNote,
+  itemActions,
   children,
 }: {
   order: HttpTypes.StoreOrder
@@ -31,12 +33,23 @@ export default function OrderDetail({
   headingLevel?: 1 | 2
   /** Shown on a team's jerseys that have no sizes yet. */
   teamNote?: string
+  /** A button on an item, by the item's id. */
+  itemActions?: Record<string, ReactNode>
   /** More about the order, below its items. */
   children?: ReactNode
 }) {
   const payment = getOrderPayment(order)
   const hasDelivery =
     !!order.shipping_methods?.length || !!order.shipping_address
+
+  const actions: Record<string, ReactNode> = {
+    ...Object.fromEntries(
+      (order.items ?? [])
+        .filter(getPrint)
+        .map((item) => [item.id, <PrintDetails key={item.id} item={item} />])
+    ),
+    ...itemActions,
+  }
 
   return (
     <>
@@ -48,7 +61,10 @@ export default function OrderDetail({
           label,
           date: at ? formatOrderDate(at) : "",
         }))}
-        lines={toOrderLines(order, channel, teamNote)}
+        lines={toOrderLines(order, channel, teamNote).map((line) => ({
+          ...line,
+          action: actions[line.id],
+        }))}
         totals={toStoreTotals(order).map((row) => ({
           ...row,
           display:
@@ -67,10 +83,7 @@ export default function OrderDetail({
           delivery: isPickupOrder(order) ? "Pickup" : "Delivery",
         }}
       >
-        <div className="space-y-3 empty:hidden">
-          {children}
-          <PrintDetails order={order} />
-        </div>
+        {children}
       </AccountOrderDetail>
       <div className="mt-8 border-t border-border pt-6">
         <Help channel={channel} orderNumber={order.display_id!} />

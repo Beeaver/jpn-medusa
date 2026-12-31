@@ -11,7 +11,7 @@ import {
 } from "@xsite/common/client"
 import { ReactNode } from "react"
 
-/** A line about jerseys in an order, and a button that opens their details. */
+/** A button on an item in an order, which opens its details. */
 export default function DetailsDialog({
   title,
   summary,
@@ -21,7 +21,8 @@ export default function DetailsDialog({
   children,
 }: {
   title: string
-  summary: string
+  /** Next to the button. */
+  summary?: string
   /** The shop is waiting for the customer. */
   needsAnswer?: boolean
   /** In the pop-up, below its title. */
@@ -32,19 +33,9 @@ export default function DetailsDialog({
   return (
     <Dialog defaultOpen={defaultOpen}>
       <div
-        className="flex flex-wrap items-center justify-between gap-3 bg-muted p-4"
+        className="flex flex-wrap items-center gap-x-3 gap-y-1"
         data-testid="order-extra"
       >
-        <div className="min-w-0">
-          <p className="break-words font-semibold">{title}</p>
-          <p
-            className={`text-sm ${
-              needsAnswer ? "font-semibold" : "text-muted-foreground"
-            }`}
-          >
-            {summary}
-          </p>
-        </div>
         <DialogTrigger asChild>
           <Button
             type="button"
@@ -55,6 +46,13 @@ export default function DetailsDialog({
             View details
           </Button>
         </DialogTrigger>
+        {summary && (
+          <p
+            className={needsAnswer ? "font-semibold" : "text-muted-foreground"}
+          >
+            {summary}
+          </p>
+        )}
       </div>
       <DialogContent className="rounded-none sm:max-w-2xl">
         <DialogHeader className="mb-5 pr-8 text-left">

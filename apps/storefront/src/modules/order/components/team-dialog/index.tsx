@@ -63,9 +63,7 @@ export default function TeamDialog({
   return (
     <DetailsDialog
       title={`Team order: ${team.team_name}`}
-      summary={[count, !isCanceled && getDesignText(chat.conversation)]
-        .filter(Boolean)
-        .join(" · ")}
+      summary={isCanceled ? undefined : getDesignText(chat.conversation)}
       needsAnswer={!isCanceled && isWaiting(chat.conversation)}
       description={isCanceled ? count : getStatusText(team)}
       defaultOpen={defaultOpen}
