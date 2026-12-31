@@ -6,11 +6,11 @@ import {
   changeBagQuantity,
   checkBag,
   removeFromBag,
+  removeTeamFromBag,
 } from "@lib/data/bag"
 import { useLatestCart } from "@lib/hooks/use-latest-cart"
 import { useLocalizedPath } from "@lib/hooks/use-localized-path"
 import { findBagProblem, toStoreLines, toStoreTotals } from "@lib/util/bag"
-import { getTeamOrderId } from "@lib/util/team"
 import { getChannelLocale } from "@lib/util/xsite"
 import { HttpTypes } from "@medusajs/types"
 import DiscountCode from "@modules/checkout/components/discount-code"
@@ -58,15 +58,6 @@ export default function Bag({
     }
   }
 
-  const handleQuantityChange = async (id: string, quantity: number) => {
-    if (getTeamOrderId(cart?.items?.find((item) => item.id === id))) {
-      throw new Error(
-        "This is part of a team order. Choose its name to change the players or quantity."
-      )
-    }
-    await run(() => changeBagQuantity(id, quantity))
-  }
-
   const handleCheckout = async () => {
     await run(checkBag)
     router.push(toPath("/checkout"))
@@ -107,8 +98,11 @@ export default function Bag({
         </div>
       }
       checkoutDisabled={!!problem}
-      onQuantityChange={handleQuantityChange}
+      onQuantityChange={(id, quantity) =>
+        run(() => changeBagQuantity(id, quantity))
+      }
       onRemove={(id) => run(() => removeFromBag(id))}
+      onRemoveGroup={(id) => run(() => removeTeamFromBag(id))}
       onCheckout={handleCheckout}
       labels={{
         remove: "Remove",

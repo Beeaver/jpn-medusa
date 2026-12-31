@@ -10,7 +10,7 @@ import {
 } from "@lib/data/checkout"
 import { useLatestCart } from "@lib/hooks/use-latest-cart"
 import { useLocalizedPath } from "@lib/hooks/use-localized-path"
-import { toStoreLines, toStoreTotals } from "@lib/util/bag"
+import { toCheckoutLines, toStoreTotals } from "@lib/util/bag"
 import type { getCheckoutChoices } from "@lib/util/checkout"
 import { getDistricts } from "@lib/util/districts"
 import { getChannelLocale } from "@lib/util/xsite"
@@ -142,7 +142,7 @@ export default function Checkout({
   return (
     <Checkout1
       title="Checkout"
-      items={toStoreLines(cart, toPath)}
+      items={toCheckoutLines(cart, toPath)}
       totals={toStoreTotals(cart)}
       currency={cart.currency_code}
       locale={getChannelLocale(countryCode)}
@@ -171,7 +171,9 @@ export default function Checkout({
       labels={{
         shippingAddress: isPickup ? "Contact" : "Address",
         delivery: "Delivery",
+        deliveryRequired: "Choose how you want to get your order.",
         payment: "Payment",
+        paymentRequired: "Choose how you want to pay.",
         review: "Review",
         name: "Full name",
         phone: "Phone",

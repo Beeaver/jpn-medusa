@@ -163,13 +163,15 @@ export const toOrderSummary = (
   itemCount: order.items?.reduce((sum, { quantity }) => sum + quantity, 0) ?? 0,
   total: order.total,
   status: getOrderStatus(order),
-  // One for each jersey, as the list counts the rest from `itemCount`. It shows
-  // the first three.
-  images: order.items
-    ?.flatMap(({ thumbnail, quantity }) =>
-      Array<string | null>(Math.min(quantity, 3)).fill(toThumbnail(thumbnail))
-    )
-    .slice(0, 3),
+  // One for each product, whatever its sizes and quantities.
+  images: Array.from(
+    new Map(
+      order.items?.map((item) => [
+        item.product_id ?? item.id,
+        toThumbnail(item.thumbnail),
+      ])
+    ).values()
+  ),
   href: localizedPath(channel, `/account/orders/details/${order.id}`),
 })
 
