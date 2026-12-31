@@ -361,6 +361,15 @@ medusaIntegrationTestRunner({
       expect(orders[5005].summary).toMatchObject({ paid_total: 1000, pending_difference: 2000 })
     })
 
+    stage("counts imported orders in the sales report", async () => {
+      const { data } = await api.get("/admin/sales-report?period=month", admin)
+      const sum = (key: string) =>
+        data.periods.reduce((total: number, p: any) => total + p.total[key], 0)
+      // 3,150 + 1,400 + 3,000 less the 500 given back; one jersey was returned.
+      expect(["orders", "products", "amount", "delivery"].map(sum)).toEqual([3, 4, 7050, 150])
+      expect(data.periods.reduce((total: number, p: any) => total + p.canceled, 0)).toBe(1)
+    })
+
     stage("archives everything else, without passwords and keys", async () => {
       const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
       const all = JSON.stringify(await pg("saleor_archive_record").select("table", "data"))

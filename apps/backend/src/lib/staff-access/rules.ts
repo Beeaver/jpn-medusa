@@ -125,6 +125,9 @@ export const RULES: Rule[] = [
   { methods: ["GET"], path: "in-store-sales/products" },
   { methods: ["POST"], path: "in-store-sales/:id/undo", record: "order", aboutOrder: true },
 
+  // The report itself counts only the orders of their own channels.
+  { methods: ["GET"], path: "sales-report", aboutOrder: true },
+
   // Setting stock aside for an order is part of handling the order.
   { methods: ["POST"], path: "reservations", special: "reservation" },
   { methods: ["POST", "DELETE"], path: "reservations/:id", record: "reservation" },
