@@ -203,6 +203,26 @@ the counter: tap the sizes, tap how it was paid, record. It works on a phone too
 - The code is in `apps/backend/src/lib/in-store-sales`, `src/workflows/in-store-sale.ts`
   and `src/modules/shop-payments`.
 
+## Sales reports
+
+**Sales reports** in the admin (`/app/sales-reports`) shows orders, products sold and
+the sales amount for a day, week or month, in total and per channel, next to the
+periods before it.
+
+- **Periods** follow the time in Nepal. Weeks run from Sunday to Saturday.
+- **Orders** count on the day they were placed, paid or not. Cancelled orders and undone
+  in-store sales are left out, and their number is shown.
+- **Products** are pieces, less returned ones.
+- **Amount** is the order total with delivery, less refunds and returned items. A refund
+  counts on the day of the order, not on the day the money went back. The page also shows
+  how much of the amount is delivery and how much is not paid yet.
+- **In-store sales** are shown apart inside their channel, since Newroad's go to the
+  website's channel.
+- **Imported orders** count on their Saleor date. Their refunds and returns are only
+  payment and fulfillment records, so the report takes those off itself.
+- **Limited staff** see only their channels, also in the total.
+- The code is in `apps/backend/src/lib/sales-report`.
+
 ## Team jersey orders
 
 A jersey marked for teams gets an "Order for team" button. The team either fills in
