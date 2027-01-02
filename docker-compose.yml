@@ -35,7 +35,9 @@ services:
 
   backend:
     build: ./apps/backend
-    image: jpn-medusa-backend
+    # Shared with the worker. Each store on a server needs its own name, or one
+    # store's deploy replaces the image of the other.
+    image: ${BACKEND_IMAGE:-jpn-medusa-backend}
     restart: unless-stopped
     # The server's own resolver cannot look up esewa.com.np. Service names
     # (postgres, redis) still resolve through Docker.
@@ -90,7 +92,7 @@ services:
       retries: 10
 
   worker:
-    image: jpn-medusa-backend
+    image: ${BACKEND_IMAGE:-jpn-medusa-backend}
     restart: unless-stopped
     dns: *public-dns
     env_file:
