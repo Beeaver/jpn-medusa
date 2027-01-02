@@ -428,6 +428,17 @@ environment `SArwZyXCVe9SolUzJ2Ssx`.
 The storefront bakes `NEXT_PUBLIC_*` values in at build time. Rebuild it after
 changing `BACKEND_URL`, `STOREFRONT_URL` or `MEDUSA_PUBLISHABLE_KEY`.
 
+### Production beside beta
+
+Production is a second Compose service from the same repository, with its own database.
+
+- Give it its own `BACKEND_IMAGE`, secrets and publishable key, and turn automatic
+  deploys off, so that merges to `main` only reach beta.
+- Choose `BACKEND_URL` for good before the first import: without S3, the address of
+  every product photo starts with it. `api.jerseypasalnepal.com` belongs to Saleor.
+- Keep `STOREFRONT_NOINDEX=true` until go-live. At go-live, change `STOREFRONT_URL`
+  and `STOREFRONT_NOINDEX`, add the domain and deploy.
+
 ## Local development
 
 You need Postgres 16, Redis 7 and Node 22.22 or later.
